@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createCharacterDraft } from '../../engine/characterFactory'
 import { clanIdentityState, clanCasteState } from './clanIdentity'
 import { evaluateClanDestinationLegality, evaluateHomeworldClanLegality } from './clanLegality'
+import { validateCharacter } from '../../validation/validateCharacter'
 
 function character() { return createCharacterDraft('life-modules', 'Clan legality fixture') }
 describe('specific Clan legality foundation', () => {
@@ -20,5 +21,19 @@ describe('specific Clan legality foundation', () => {
     expect(findings.map((entry) => entry.status)).toEqual(expect.arrayContaining(['UNRESOLVED_REQUIRED_CHOICE', 'UNSUPPORTED_DEPENDENCY']))
     value.clanCaste = clanCasteState('warrior')
     expect(evaluateHomeworldClanLegality(value, 'star-adder').some((entry) => entry.id === 'service-era.unsupported')).toBe(true)
+  })
+
+  it('rejects contradictory committed identity combinations without enabling Clan awards', () => {
+    const value = character()
+    value.clanIdentity = clanIdentityState()
+    value.clanSubAffiliationId = 'star-adder'
+    value.clanSubAffiliationDraft = undefined
+    const valid = validateCharacter(value)
+    expect(valid.issues.some((entry) => entry.id === 'clan.sub-affiliation.mismatch')).toBe(false)
+    value.clanSubAffiliationDraft = {
+      version: 1, clanId: 'blood-spirit', category: 'homeworld-clan', packageId: 'stage0.clan-sub-affiliation.blood-spirit', choices: [], status: 'incomplete',
+      source: { sourceId: 'test', edition: 'test', page: 70, ruleId: 'test' },
+    }
+    expect(validateCharacter(value).issues.some((entry) => entry.id === 'clan.sub-affiliation.mismatch')).toBe(true)
   })
 })

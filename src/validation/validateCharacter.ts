@@ -60,7 +60,7 @@ import {
 } from '../domain/finalTouches/rules'
 import { getEquipmentCatalogItem, parseRawEquipmentRating } from '../domain/equipment/catalog'
 import { getPhenotypeDefinition, phenotypeFieldAptitude } from '../domain/character/phenotypes'
-import { CLAN_IDENTITY_ID, isClanBirthOrigin, isClanCasteId, isHomeworldClanId } from '../domain/character/clanIdentity'
+import { CLAN_IDENTITY_ID, isClanBirthOrigin, isClanCasteId, isClanSubAffiliationId, isHomeworldClanId } from '../domain/character/clanIdentity'
 import { validateClanSubAffiliationDraft } from '../domain/character/clanSubAffiliation'
 import { evaluateHomeworldClanEligibility } from '../domain/character/clanEligibility'
 import { validateClanPackageHistory } from '../domain/character/clanPackageHistory'
@@ -112,6 +112,7 @@ export function validateCharacter(character: CharacterDefinition, options: Chara
       issues.push(issue('clan.identity.unsupported', 'clanIdentity', 'Clan character creation is not enabled in this Public Alpha foundation.', { severity: 'warning', kind: 'availability' }))
     }
   }
+  if (character.clanIdentity && character.clanIdentity.id !== CLAN_IDENTITY_ID) issues.push(issue('clan.identity.parent.invalid', 'clanIdentity.id', 'Clan identity must use the canonical Clan parent identity.'))
   if (character.clanSubAffiliationDraft) {
     const draftIssues = validateClanSubAffiliationDraft(character.clanSubAffiliationDraft)
     for (const message of draftIssues) issues.push(issue('clan.sub-affiliation-draft.invalid', 'clanSubAffiliationDraft', message))
@@ -131,6 +132,11 @@ export function validateCharacter(character: CharacterDefinition, options: Chara
     }
   }
   if (character.clanCaste && !character.clanIdentity) issues.push(issue('clan.caste.identity-required', 'clanCaste', 'Clan caste requires a Clan identity foundation.', { severity: 'warning', kind: 'prerequisite' }))
+  if (character.clanSubAffiliationId !== undefined) {
+    if (!isClanSubAffiliationId(character.clanSubAffiliationId)) issues.push(issue('clan.sub-affiliation.invalid', 'clanSubAffiliationId', 'Clan sub-affiliation identity is not a canonical Invading or Homeworld Clan.'))
+    if (!character.clanIdentity) issues.push(issue('clan.sub-affiliation.identity-required', 'clanSubAffiliationId', 'Clan sub-affiliation requires a Clan identity foundation.', { severity: 'warning', kind: 'prerequisite' }))
+    if (character.clanSubAffiliationDraft && character.clanSubAffiliationDraft.clanId !== character.clanSubAffiliationId) issues.push(issue('clan.sub-affiliation.mismatch', 'clanSubAffiliationId', 'Committed Clan sub-affiliation must match its draft identity.'))
+  }
   if (character.clanBirthOrigin) {
     if (!isClanBirthOrigin(character.clanBirthOrigin.id) || character.clanBirthOrigin.support !== 'unsupported' || character.clanBirthOrigin.source.page !== 109) issues.push(issue('clan.birth-origin.invalid', 'clanBirthOrigin', 'Clan birth origin foundation is malformed.'))
     else issues.push(issue('clan.birth-origin.unsupported', 'clanBirthOrigin', 'Trueborn/Freeborn eligibility is not enabled in this Public Alpha foundation.', { severity: 'warning', kind: 'availability' }))

@@ -1,8 +1,16 @@
 import type { SourceCitation } from '../rules/model'
 
 export const CLAN_IDENTITY_ID = 'affiliation.clan' as const
+export const INVADING_CLAN_IDS = ['diamond-shark', 'ghost-bear', 'hells-horses', 'jade-falcon', 'nova-cat', 'snow-raven', 'wolf'] as const
+export type InvadingClanId = typeof INVADING_CLAN_IDS[number]
 export const HOMEWORLD_CLAN_IDS = ['blood-spirit', 'cloud-cobra', 'coyote', 'fire-mandrill', 'goliath-scorpion', 'ice-hellion', 'star-adder', 'steel-viper'] as const
 export type HomeworldClanId = typeof HOMEWORLD_CLAN_IDS[number]
+export type ClanSubAffiliationId = InvadingClanId | HomeworldClanId
+export type ClanSubAffiliationCategory = 'invading-clan' | 'homeworld-clan'
+export const INVADING_CLAN_DISPLAY_NAMES: Readonly<Record<InvadingClanId, string>> = {
+  'diamond-shark': 'Diamond Shark', 'ghost-bear': 'Ghost Bear', 'hells-horses': "Hell's Horses", 'jade-falcon': 'Jade Falcon',
+  'nova-cat': 'Nova Cat', 'snow-raven': 'Snow Raven', wolf: 'Wolf',
+}
 export const HOMEWORLD_CLAN_DISPLAY_NAMES: Readonly<Record<HomeworldClanId, string>> = {
   'blood-spirit': 'Blood Spirit', 'cloud-cobra': 'Cloud Cobra', coyote: 'Coyote', 'fire-mandrill': 'Fire Mandrill',
   'goliath-scorpion': 'Goliath Scorpion', 'ice-hellion': 'Ice Hellion', 'star-adder': 'Star Adder', 'steel-viper': 'Steel Viper',
@@ -29,9 +37,9 @@ export interface ClanIdentityState {
 }
 
 export interface ClanSubAffiliationIdentity {
-  id: HomeworldClanId
+  id: ClanSubAffiliationId
   displayName: string
-  category: 'homeworld-clan'
+  category: ClanSubAffiliationCategory
   parentAffiliationId: typeof CLAN_IDENTITY_ID
   support: 'unsupported'
   source: SourceCitation
@@ -42,10 +50,31 @@ export function isHomeworldClanId(value: unknown): value is HomeworldClanId {
   return typeof value === 'string' && (HOMEWORLD_CLAN_IDS as readonly string[]).includes(value)
 }
 
+export function isInvadingClanId(value: unknown): value is InvadingClanId {
+  return typeof value === 'string' && (INVADING_CLAN_IDS as readonly string[]).includes(value)
+}
+
+export function isClanSubAffiliationId(value: unknown): value is ClanSubAffiliationId {
+  return isHomeworldClanId(value) || isInvadingClanId(value)
+}
+
 export function homeworldClanIdentity(id: HomeworldClanId): ClanSubAffiliationIdentity {
   return {
     id, displayName: HOMEWORLD_CLAN_DISPLAY_NAMES[id], category: 'homeworld-clan', parentAffiliationId: CLAN_IDENTITY_ID,
     support: 'unsupported', source: { sourceId: 'atow-core-corrected-third', edition: 'Corrected Third Printing', page: 70, ruleId: 'homeworld-clan-sub-affiliations' },
+    eligibilityDependencies: ['Clan Phenotype and Field Aptitude', 'Clan caste and sub-caste restrictions', 'service era', 'governed award choices'],
+  }
+}
+
+export function clanSubAffiliationIdentity(id: ClanSubAffiliationId): ClanSubAffiliationIdentity {
+  const homeworld = isHomeworldClanId(id)
+  return {
+    id,
+    displayName: homeworld ? HOMEWORLD_CLAN_DISPLAY_NAMES[id] : INVADING_CLAN_DISPLAY_NAMES[id],
+    category: homeworld ? 'homeworld-clan' : 'invading-clan',
+    parentAffiliationId: CLAN_IDENTITY_ID,
+    support: 'unsupported',
+    source: { sourceId: 'atow-core-corrected-third', edition: 'Corrected Third Printing', page: homeworld ? 70 : 69, ruleId: homeworld ? 'homeworld-clan-sub-affiliations' : 'invading-clan-sub-affiliations' },
     eligibilityDependencies: ['Clan Phenotype and Field Aptitude', 'Clan caste and sub-caste restrictions', 'service era', 'governed award choices'],
   }
 }

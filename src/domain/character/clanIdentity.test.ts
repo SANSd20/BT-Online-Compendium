@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CLAN_BIRTH_ORIGINS, CLAN_CASTE_IDS, CLAN_IDENTITY_ID, clanBirthOriginState, clanCasteState, clanFieldAptitudeState, clanIdentityState, isClanBirthOrigin, isClanCasteId } from './clanIdentity'
+import { CLAN_BIRTH_ORIGINS, CLAN_CASTE_IDS, CLAN_IDENTITY_ID, clanBirthOriginState, clanCasteState, clanFieldAptitudeState, clanIdentityState, clanSubAffiliationIdentity, isClanBirthOrigin, isClanCasteId, isClanSubAffiliationId } from './clanIdentity'
 import { createCharacterFromArchetype } from '../../engine/archetypeFactory'
 import { encodeCharacter, decodeCharacter } from '../../persistence/characterCodec'
 import { validateCharacter } from '../../validation/validateCharacter'
@@ -16,6 +16,14 @@ describe('Clan identity and caste foundation', () => {
     expect(isClanCasteId('warrior')).toBe(true)
     expect(isClanCasteId('unknown')).toBe(false)
     expect(isClanCasteId(undefined)).toBe(false)
+  })
+
+  it('defines the published Invading and Homeworld Clan identity categories', () => {
+    expect(isClanSubAffiliationId('diamond-shark')).toBe(true)
+    expect(isClanSubAffiliationId('star-adder')).toBe(true)
+    expect(isClanSubAffiliationId('unknown')).toBe(false)
+    expect(clanSubAffiliationIdentity('diamond-shark')).toMatchObject({ category: 'invading-clan', source: { page: 69 }, parentAffiliationId: CLAN_IDENTITY_ID, support: 'unsupported' })
+    expect(clanSubAffiliationIdentity('star-adder')).toMatchObject({ category: 'homeworld-clan', source: { page: 70 }, parentAffiliationId: CLAN_IDENTITY_ID, support: 'unsupported' })
   })
 
   it('preserves unsupported Trueborn/Freeborn and mechanically defined Field Aptitude metadata', () => {
