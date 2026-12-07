@@ -52,6 +52,16 @@ The data layer must not make those semantic decisions.
 
 ## Deferred implementation
 
+- Dual-mode chronology and historical eligibility remain approved design but
+  deferred until Stage 4 completion. The approved modes are progression-derived
+  Birth Year (Campaign Year first, Life Modules determine an age window, exact
+  Birth Year selected during Final Touches) and fixed Birth Year (Birth Year and
+  Campaign Date first, then development-time constraints). The shared duration
+  policy is Stage 0 no duration, Stage 1 ending age 10, Stage 2 ending age 16
+  with published exceptions, Stage 3 at 100% normally or 75–100% for Fast
+  Learner, and Stage 4 at 75–100%. The existing G1h-B 50% Stage 4 deadline
+  exception remains separate. See `CHRONOLOGY-DUAL-MODE-DECISIONS.md`.
+
 - Archetype customization beyond Slice 24's controlled Attribute/existing-Skill level adjustments and bounded same-XP Skill swaps. Slice 25 is audit-only and adds no customization. The implemented swap picker derives only from exact, non-specialty Skill identities already audited in the Core Archetype data; arbitrary full-catalog targets, new Skill/subskill creation, ambiguous subskills, specialties, and Tiered Skill resolution remain deferred. Trait adjustments (including identity-based and parameterized cases), freeform/unbalanced completion, and GM overrides also remain deferred. The implemented adjustment ledger must net to exactly 0 XP before save, export, or progression.
 - Correction of the printed Archetype conflicts cataloged in `archetype-sheet-cross-check.md` remains deferred absent authoritative errata or a separately approved data change. Slice 28 governs source treatment—prose/package data remains active and back sheets remain supplemental evidence—without correcting Tanker, Elemental, Scout, printed `REF`, capitalization variants, package totals, or back-sheet-only fields.
 - Point Buy catalog expansion beyond the Slice 3 focused Skill and Trait subset.

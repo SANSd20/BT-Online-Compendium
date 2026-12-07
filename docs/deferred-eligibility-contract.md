@@ -28,4 +28,6 @@ chronology. The player will select an exact year from that range. Birth Year
 Birth Year remains pending. Campaign Year is never substituted for Birth Year.
 
 This contract does not implement the chronology engine, Birth Year controls,
-Terran affiliation records, or later-stage Life Modules.
+Terran affiliation records, or later-stage Life Modules. Both chronology modes
+and historical-eligibility integration remain deferred until Stage 4 is
+complete; this contract is not queued for immediate implementation.
