@@ -16,6 +16,7 @@ export interface ClanPackageMetadata {
 }
 
 const SOURCE_71: SourceCitation = { sourceId: 'atow-core-corrected-third', edition: 'Corrected Third Printing', page: 71, ruleId: 'clan-castes' }
+const SOURCE_69: SourceCitation = { sourceId: 'atow-core-corrected-third', edition: 'Corrected Third Printing', page: 69, ruleId: 'clan-affiliation-packages' }
 const SOURCE_70: SourceCitation = { sourceId: 'atow-core-corrected-third', edition: 'Corrected Third Printing', page: 70, ruleId: 'clan-affiliation-packages' }
 const DEFERRED = ['Clan Phenotype and Field Aptitude', 'Clan Fields and Skills', 'Clan Life Modules', 'chronology and service era', 'unsupported Trait/Skill subject choices'] as const
 
@@ -66,8 +67,8 @@ export function validateHomeworldClanPackages(packages: readonly HomeworldClanPa
 }
 
 export const CLAN_AFFILIATION_PACKAGES: readonly ClanPackageMetadata[] = [
-  { id: 'invading-clan', displayName: 'Invading Clan', moduleCostXp: 75, source: SOURCE_70, support: 'unsupported', fixedAwardSummary: 'Compulsion/Arrogance −50; Compulsion/Distrust of Inner Sphere −100; Interest/Clan Remembrance +25; Protocol/Clan +25', eligibilitySummary: 'Clan affiliation; caste/sub-caste rules apply', deferredDependencies: DEFERRED },
-  { id: 'homeworld-clan', displayName: 'Homeworld Clan', moduleCostXp: 50, source: SOURCE_71, support: 'unsupported', fixedAwardSummary: 'Compulsion/Distrust of Inner Sphere −100; Compulsion/Hate Invading Clans −100; Interest/Clan Remembrance +25; Protocol/Clan +25', eligibilitySummary: 'Clan affiliation; caste/sub-caste rules apply', deferredDependencies: DEFERRED },
+  { id: 'invading-clan', displayName: 'Invading Clan', moduleCostXp: 75, source: SOURCE_69, support: 'unsupported', fixedAwardSummary: 'Compulsion/Arrogance -50; Compulsion/Distrust of Inner Sphere -100; Interest/Clan Remembrance +25; Protocol/Clan +25', eligibilitySummary: 'Clan affiliation; caste/sub-caste rules apply', deferredDependencies: DEFERRED },
+  { id: 'homeworld-clan', displayName: 'Homeworld Clan', moduleCostXp: 50, source: SOURCE_70, support: 'unsupported', fixedAwardSummary: 'Compulsion/Distrust of Inner Sphere -100; Compulsion/Hate Invading Clans -100; Interest/Clan Remembrance +25; Protocol/Clan +25', eligibilitySummary: 'Clan affiliation; caste/sub-caste rules apply', deferredDependencies: DEFERRED },
 ]
 
 export const CLAN_CASTE_PACKAGES: readonly ClanPackageMetadata[] = [
