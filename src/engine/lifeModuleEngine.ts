@@ -65,7 +65,7 @@ import { resolveClanDestination } from '../domain/character/clanDestinations'
 import { evaluateDurationEligibility } from '../domain/character/chronology'
 import { capellanCitizenshipEligibility } from '../domain/lifeModules/capellanRestrictions'
 import { reevaluateDeferredEligibility, setDeferredEligibility, hasIneligibleDeferredEligibility, type DeferredEligibilityRecord } from '../domain/character/deferredEligibility'
-import { TERRAN_ID, TERRAN_VENUSIAN_ID, TERRAN_CONTEXT } from '../domain/lifeModules/affiliations'
+import { TERRAN_ID, TERRAN_VENUSIAN_ID, TERRAN_CONTEXT, INDEPENDENT_CONTEXT, INDEPENDENT_ID, INDEPENDENT_GENERIC_ID, INDEPENDENT_PIRATE_ID, INDEPENDENT_SPACER_ID, INDEPENDENT_TORTUGA_ID, getNearestStateOptions } from '../domain/lifeModules/affiliations'
 
 const ATTRIBUTE_IDS = ['STR', 'BOD', 'DEX', 'RFL', 'INT', 'WIL', 'CHA', 'EDG'] as const
 
@@ -1206,6 +1206,62 @@ export function applyTerranAffiliation(character: CharacterDefinition, contextId
   return next
 }
 
+export function applyIndependentAffiliation(character: CharacterDefinition, contextId: string, choices: Record<string, string> = {}): CharacterDefinition {
+  const parent = getLifeModule('stage0.independent')
+  const selectedSubAffiliation = choices.subAffiliationContext ?? (contextId === INDEPENDENT_ID ? 'no' : contextId)
+  const sub = selectedSubAffiliation !== 'no' ? getLifeModule(selectedSubAffiliation) : undefined
+  let next = applyModule(character, { ...parent, id: INDEPENDENT_ID, displayName: sub?.displayName ?? parent.displayName, source: sub?.source ?? parent.source, awards: [...parent.awards, ...(sub?.awards ?? [])] }, {})
+  let state = requireLifeModules(next)
+  const nearestRequired = [INDEPENDENT_GENERIC_ID, INDEPENDENT_PIRATE_ID, INDEPENDENT_SPACER_ID].includes(selectedSubAffiliation)
+  const nearestStateId = choices.nearestStateContext?.trim()
+  const nearestState = nearestStateId ? getNearestStateOptions().find((entry) => entry.id === nearestStateId) : undefined
+  if (nearestRequired && !nearestState) throw new Error('Choose a valid Independent nearest state.')
+  const independentLanguage = choices.independentSecondaryLanguage?.trim() ?? choices.secondaryLanguage?.trim()
+  const languageDomain = selectedSubAffiliation === INDEPENDENT_TORTUGA_ID
+    ? getLifeModuleLanguageSelectorOptions('independent-tortuga-languages')
+    : nearestState ? [...new Set([nearestState.primaryLanguage, ...nearestState.secondaryLanguages, ...getLifeModuleLanguageSelectorOptions(nearestState.affiliationLanguageSelector)])] : []
+  if ((nearestRequired || selectedSubAffiliation === INDEPENDENT_TORTUGA_ID) && (!independentLanguage || !languageDomain.includes(independentLanguage))) throw new Error('Choose a valid Independent Language for the selected context.')
+  state.independentNearestStateContext = nearestRequired ? nearestState!.id : undefined
+  state.independentSecondaryLanguage = independentLanguage || undefined
+  const independentPending = [...state.pendingAwards]
+  for (const pending of independentPending) {
+    if (pending.kind === 'language-choice') {
+      if (!independentLanguage || !languageDomain.includes(independentLanguage)) throw new Error('Choose a valid Independent Language for the selected context.')
+      next = resolvePendingLifeModuleAward(next, pending.id, { type: 'skill', targetId: 'skill.language', displayName: `Language/${independentLanguage}`, parameter: { kind: 'subskill', value: independentLanguage } }, pending.xpPerGrant)
+      state = requireLifeModules(next)
+      continue
+    }
+    const independentDomain = pending.awardId.startsWith('antallos.choice.')
+      ? ['skill.acting/', 'skill.escape-artist/', 'skill.martial-arts/', 'skill.melee-weapons/', 'skill.small-arms/', 'skill.survival/Desert']
+      : pending.awardId.startsWith('astrokaszy.choice.')
+        ? ['skill.acting/', 'skill.martial-arts/', 'skill.melee-weapons/', 'skill.small-arms/', 'skill.survival/Desert', 'skill.thrown-weapons/Any']
+        : pending.awardId.startsWith('pirate.choice.')
+          ? ['skill.acting/', 'skill.escape-artist/', 'skill.martial-arts/', 'skill.melee-weapons/', 'skill.small-arms/', 'skill.survival/Any']
+          : pending.awardId === 'spacer.choice'
+            ? ['skill.appraisal/', 'skill.interest/Any', 'skill.navigation/Space', 'skill.negotiation/', 'skill.sensor-operations/']
+            : pending.awardId.startsWith('tortuga.choice.')
+              ? ['skill.acting/', 'skill.escape-artist/', 'skill.melee-weapons/', 'skill.small-arms/', 'skill.survival/Any']
+              : undefined
+    if (independentDomain) pending.allowedDestinationKeys = independentDomain
+    const value = choices[pending.awardId] ?? choices[pending.id]
+    if (!value?.trim()) throw new Error(`Choose a concrete Independent Skill for ${pending.awardId}.`)
+    const [skillId, subject] = value.trim().split('|')
+    if (!skillId) throw new Error(`Independent choice ${pending.awardId} is invalid.`)
+    const targetId = skillId.startsWith('skill.') ? skillId : `skill.${skillId}`
+    const baseName = targetId.replace(/^skill\./, '').split('-').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')
+    const destination = { type: 'skill' as const, targetId, displayName: subject ? `${baseName}/${subject}` : baseName, ...(subject ? { parameter: { kind: 'subskill' as const, value: subject } } : {}) }
+    next = resolvePendingLifeModuleAward(next, pending.id, destination, pending.xpPerGrant)
+    state = requireLifeModules(next)
+  }
+  state.stage0SubAffiliation = sub ? selectedSubAffiliation : 'no'
+  state.phase = 'stage-1-selection'
+  state.currentStage = 1
+  const provenanceId = next.lifeModuleHistory.at(-1)?.provenanceIds[0]
+  if (!provenanceId) throw new Error('Independent provenance was not recorded.')
+  next.affiliations.push({ affiliationId: INDEPENDENT_CONTEXT.affiliationId, role: 'birth', provenanceId }, { affiliationId: INDEPENDENT_CONTEXT.affiliationId, role: 'final', provenanceId })
+  return next
+}
+
 export function applyStage0Affiliation(
   character: CharacterDefinition,
   affiliationContextModuleId: string,
@@ -1240,6 +1296,7 @@ export function applyStage0Affiliation(
   const majorPeripherySelected = resolvedAffiliation.support === 'supported' && resolvedAffiliation.context.affiliationId === 'affiliation.major-periphery'
   const deepPeripherySelected = resolvedAffiliation.support === 'supported' && resolvedAffiliation.context.affiliationId === 'affiliation.deep-periphery'
   const terranSelected = resolvedAffiliation.support === 'supported' && resolvedAffiliation.context.affiliationId === TERRAN_CONTEXT.affiliationId
+  const independentSelected = resolvedAffiliation.support === 'supported' && resolvedAffiliation.context.affiliationId === INDEPENDENT_CONTEXT.affiliationId
   const withBirth = lyranSelected
     ? applyLyranAlliance(withUniversal, affiliationContextModuleId, affiliationLanguage, (draconisTraitChoice as string) === 'Glass Jaw' ? 'Glass Jaw' : 'Combat Paralysis', { subAffiliation: subAffiliationSelection ?? 'no', languageSubject: fwlChoices?.languageSubject ?? affiliationLanguage, interestSubject: fwlChoices?.interestSubject ?? 'General' })
     : rasalhagueSelected
@@ -1248,6 +1305,8 @@ export function applyStage0Affiliation(
     ? applyDeepPeriphery(withUniversal, affiliationContextModuleId, affiliationLanguage, { ...(draconisChoices ?? {}), subAffiliation: subAffiliationSelection ?? 'no' })
     : majorPeripherySelected
     ? applyMajorPeriphery(withUniversal, affiliationContextModuleId, affiliationLanguage, { ...(draconisChoices ?? {}), subAffiliation: subAffiliationSelection ?? 'no' })
+    : independentSelected
+    ? applyIndependentAffiliation(withUniversal, affiliationContextModuleId, { ...(draconisChoices ?? fwlChoices), subAffiliationContext: subAffiliationSelection ?? 'no' })
     : terranSelected
     ? applyTerranAffiliation(withUniversal, affiliationContextModuleId, capellanSecondaryLanguage, draconisChoices)
     : minorPeripherySelected
@@ -1261,7 +1320,7 @@ export function applyStage0Affiliation(
     : affiliationContextModuleId === FEDERATED_SUNS_CAPELLAN_MARCH_ID || affiliationContextModuleId === FEDERATED_SUNS_DRACONIS_MARCH_ID || affiliationContextModuleId === FEDERATED_SUNS_OUTBACK_ID
       ? applyFederatedSunsMarch(withUniversal, affiliationContextModuleId, davionNaturalAptitude, davionArt, includeSubAffiliation, survivalSubject)
       : applyCapellanCommonality(withUniversal, capellanSecondaryLanguage, includeSubAffiliation, subAffiliationSelection, draconisChoices)
-  requireLifeModules(withBirth).stage0SubAffiliation = includeSubAffiliation ? (subAffiliationSelection ?? affiliationContextModuleId) : 'no'
+  requireLifeModules(withBirth).stage0SubAffiliation = independentSelected ? (subAffiliationSelection ?? 'no') : includeSubAffiliation ? (subAffiliationSelection ?? affiliationContextModuleId) : 'no'
   return applyOrderAffiliation(withBirth, orderAffiliation, orderNearestStateContext, orderSecondaryLanguage, orderTechnicianSubskill)
 }
 

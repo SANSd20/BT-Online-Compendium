@@ -9,7 +9,7 @@ describe('variable Skill choice governance', () => {
       expect(new Set(domain.options).size).toBe(domain.options.length)
     }
     expect(VARIABLE_SKILL_DOMAINS.languages).toMatchObject({ semantics: 'modeled-bounded-subset', completeness: 'modeled-bounded' })
-    expect(VARIABLE_SKILL_DOMAINS.protocolAffiliations.options).toEqual(['Capellan', 'FedSuns', 'Free Worlds', 'Combine', 'Lyran', 'Lyran or Draconis', 'Periphery', 'Major Periphery State', 'Circinus Federation', 'Magistracy of Canopus', 'Marian Hegemony', 'Outworlds Alliance', 'Taurian Concordat', 'Deep Periphery', 'Hanseatic League', 'Castilian Principalities', 'Umayyad Caliphate', 'JàrnFòlk', 'Terran'])
+    expect(VARIABLE_SKILL_DOMAINS.protocolAffiliations.options).toEqual(['Capellan', 'FedSuns', 'Free Worlds', 'Combine', 'Lyran', 'Lyran or Draconis', 'Periphery', 'Major Periphery State', 'Circinus Federation', 'Magistracy of Canopus', 'Marian Hegemony', 'Outworlds Alliance', 'Taurian Concordat', 'Deep Periphery', 'Hanseatic League', 'Castilian Principalities', 'Umayyad Caliphate', 'JàrnFòlk', 'Terran', 'Independent'])
     expect(VARIABLE_SKILL_DOMAINS.streetwiseAffiliations.options).toEqual(['Capellan', 'FedSuns', 'Free Worlds', 'Combine', 'Lyran', 'Rasalhague', 'Periphery', 'Deep Periphery', 'Terran'])
     expect(VARIABLE_SKILL_DOMAINS.tactics.options).toEqual(['Infantry', 'Land', 'Sea', 'Air', 'Space'])
     expect(VARIABLE_SKILL_DOMAINS.medTech.options).toEqual(['General', 'Veterinary'])

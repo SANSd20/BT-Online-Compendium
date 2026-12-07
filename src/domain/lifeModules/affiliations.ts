@@ -50,6 +50,14 @@ export const TERRAN_MARTIAN_ID = 'stage0.terran.martian-citizen'
 export const TERRAN_OUTER_SYSTEM_ID = 'stage0.terran.outer-system-citizen'
 export const TERRAN_CITIZEN_ID = 'stage0.terran.terran-citizen'
 export const TERRAN_VENUSIAN_ID = 'stage0.terran.venusian-citizen'
+export const INDEPENDENT_ID = 'stage0.independent'
+export const INDEPENDENT_ANTALLOS_ID = 'stage0.independent.antallos'
+export const INDEPENDENT_ASTROKASZY_ID = 'stage0.independent.astrokaszy'
+export const INDEPENDENT_GENERIC_ID = 'stage0.independent.generic'
+export const INDEPENDENT_MERCENARY_ID = 'stage0.independent.mercenary'
+export const INDEPENDENT_PIRATE_ID = 'stage0.independent.pirate'
+export const INDEPENDENT_SPACER_ID = 'stage0.independent.spacer'
+export const INDEPENDENT_TORTUGA_ID = 'stage0.independent.tortuga'
 export const COMSTAR_ORDER_ID = 'stage0.comstar-word-of-blake.comstar'
 export const WORD_OF_BLAKE_ORDER_ID = 'stage0.comstar-word-of-blake.word-of-blake'
 export type OrderAffiliationSelection = 'no' | 'comstar' | 'word-of-blake'
@@ -71,6 +79,7 @@ export type AffiliationLanguageSelectorGroupId =
   | 'minor-periphery-languages'
   | 'deep-periphery-languages'
   | 'terran-languages'
+  | 'independent-tortuga-languages'
 
 export type AffiliationContextSupport = 'supported' | 'deferred'
 export type ClanAffiliationCategory = 'invading-clan' | 'homeworld-clan'
@@ -127,6 +136,7 @@ export const LIFE_MODULE_LANGUAGE_SELECTOR_GROUPS: Readonly<Record<AffiliationLa
   'minor-periphery-languages': modeledLanguages('English', 'Japanese'),
   'deep-periphery-languages': modeledLanguages('Arabic', 'Danish', 'English', 'German', 'JàrnFòlk Norse', 'Spanish', 'Swedish'),
   'terran-languages': modeledLanguages('English', 'Mandarin Chinese', 'Russian', 'German', 'Japanese', 'Spanish', 'French'),
+  'independent-tortuga-languages': modeledLanguages('English', 'French', 'German', 'Hindi', 'Russian'),
 }
 
 function modeledLanguages(...languages: Array<(typeof MODELED_LANGUAGE_SUBSKILLS)[number]>): readonly string[] {
@@ -343,6 +353,21 @@ export const MAJOR_PERIPHERY_SUB_AFFILIATION_CONTEXTS = [
   majorPeripherySub(MAJOR_PERIPHERY_TAURIAN_ID, 'Taurian Concordat', 'major-periphery-taurian-concordat'),
 ] as const
 
+const independentSub = (id: string, name: string, primaryLanguage: string, secondaryLanguages: readonly string[], ruleId: string): LifeModuleAffiliationContext => ({
+  id, kind: 'affiliation', displayName: `Independent / ${name}`, isAffiliation: true, support: 'supported', affiliationId: 'affiliation.independent', affiliationName: 'Independent', subAffiliationName: name,
+  primaryLanguage, secondaryLanguages, affiliationLanguageSelector: 'any-language', secondaryLanguageSelector: 'any-language', protocolContextLabel: 'Independent', streetwiseContextLabel: 'Periphery', source: source(73, ruleId),
+})
+export const INDEPENDENT_CONTEXT: LifeModuleAffiliationContext = { ...independentSub(INDEPENDENT_ID, 'Independent', 'English', [], 'independent'), subAffiliationName: 'No sub-affiliation' }
+export const INDEPENDENT_SUB_AFFILIATION_CONTEXTS = [
+  independentSub(INDEPENDENT_ANTALLOS_ID, 'Antallos', 'English', ['Any'], 'independent-antallos'),
+  independentSub(INDEPENDENT_ASTROKASZY_ID, 'Astrokaszy', 'Arabic', ['English', 'German', 'Greek'], 'independent-astrokaszy'),
+  independentSub(INDEPENDENT_GENERIC_ID, 'Generic', 'English', ['Any'], 'independent-generic'),
+  independentSub(INDEPENDENT_MERCENARY_ID, 'Mercenary', 'English', ['Any'], 'independent-mercenary'),
+  independentSub(INDEPENDENT_PIRATE_ID, 'Pirate', 'English', ['Any'], 'independent-pirate'),
+  independentSub(INDEPENDENT_SPACER_ID, 'Spacer', 'English', ['Any'], 'independent-spacer'),
+  independentSub(INDEPENDENT_TORTUGA_ID, 'Tortuga', 'English', ['Any'], 'independent-tortuga'),
+] as const
+
 /** Internal-only Clan context. It is deliberately excluded from player-facing birth-affiliation options. */
 export const CLAN_AFFILIATION_CONTEXTS: readonly LifeModuleAffiliationContext[] = [
   {
@@ -363,7 +388,7 @@ export const CLAN_AFFILIATION_CONTEXTS: readonly LifeModuleAffiliationContext[] 
   },
 ]
 
-export const SUPPORTED_LIFE_MODULE_AFFILIATION_CONTEXTS: readonly LifeModuleAffiliationContext[] = [CAPELLAN_COMMONALITY_CONTEXT, LIAO_COMMONALITY_CONTEXT, SIAN_COMMONALITY_CONTEXT, ST_IVES_COMMONALITY_CONTEXT, VICTORIA_COMMONALITY_CONTEXT, FEDERATED_SUNS_CRUCIS_MARCH_CONTEXT, FEDERATED_SUNS_CAPELLAN_MARCH_CONTEXT, FEDERATED_SUNS_DRACONIS_MARCH_CONTEXT, FEDERATED_SUNS_OUTBACK_CONTEXT, FREE_WORLDS_LEAGUE_CONTEXT, ...FWL_SUB_AFFILIATION_CONTEXTS, DRACONIS_COMBINE_CONTEXT, ...DRACONIS_SUB_AFFILIATION_CONTEXTS, LYRAN_ALLIANCE_CONTEXT, ...LYRAN_SUB_AFFILIATION_CONTEXTS, FREE_RASALHAGUE_REPUBLIC_CONTEXT, ...RASALHAGUE_SUB_AFFILIATION_CONTEXTS, MINOR_PERIPHERY_CONTEXT, ...MINOR_PERIPHERY_SUB_AFFILIATION_CONTEXTS, MAJOR_PERIPHERY_CONTEXT, ...MAJOR_PERIPHERY_SUB_AFFILIATION_CONTEXTS, DEEP_PERIPHERY_CONTEXT, ...DEEP_PERIPHERY_SUB_AFFILIATION_CONTEXTS, TERRAN_CONTEXT, ...TERRAN_SUB_AFFILIATION_CONTEXTS]
+export const SUPPORTED_LIFE_MODULE_AFFILIATION_CONTEXTS: readonly LifeModuleAffiliationContext[] = [CAPELLAN_COMMONALITY_CONTEXT, LIAO_COMMONALITY_CONTEXT, SIAN_COMMONALITY_CONTEXT, ST_IVES_COMMONALITY_CONTEXT, VICTORIA_COMMONALITY_CONTEXT, FEDERATED_SUNS_CRUCIS_MARCH_CONTEXT, FEDERATED_SUNS_CAPELLAN_MARCH_CONTEXT, FEDERATED_SUNS_DRACONIS_MARCH_CONTEXT, FEDERATED_SUNS_OUTBACK_CONTEXT, FREE_WORLDS_LEAGUE_CONTEXT, ...FWL_SUB_AFFILIATION_CONTEXTS, DRACONIS_COMBINE_CONTEXT, ...DRACONIS_SUB_AFFILIATION_CONTEXTS, LYRAN_ALLIANCE_CONTEXT, ...LYRAN_SUB_AFFILIATION_CONTEXTS, FREE_RASALHAGUE_REPUBLIC_CONTEXT, ...RASALHAGUE_SUB_AFFILIATION_CONTEXTS, MINOR_PERIPHERY_CONTEXT, ...MINOR_PERIPHERY_SUB_AFFILIATION_CONTEXTS, MAJOR_PERIPHERY_CONTEXT, ...MAJOR_PERIPHERY_SUB_AFFILIATION_CONTEXTS, DEEP_PERIPHERY_CONTEXT, ...DEEP_PERIPHERY_SUB_AFFILIATION_CONTEXTS, TERRAN_CONTEXT, ...TERRAN_SUB_AFFILIATION_CONTEXTS, INDEPENDENT_CONTEXT, ...INDEPENDENT_SUB_AFFILIATION_CONTEXTS]
 
 export const ORDER_AFFILIATION_IDS = {
   comstar: 'affiliation.comstar',

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
-import { CAPELLAN_COMMONALITY_CONTEXT, FREE_RASALHAGUE_REPUBLIC_CONTEXT, RASALHAGUE_CLAN_WAR_EXPATRIATE_ID, DRACONIS_COMBINE_CONTEXT, DRACONIS_DIERON_ID, DRACONIS_AZAMI_ID, FEDERATED_SUNS_CAPELLAN_MARCH_CONTEXT, FEDERATED_SUNS_DRACONIS_MARCH_CONTEXT, FEDERATED_SUNS_OUTBACK_CONTEXT, getBirthAffiliationOptions, getBirthSubAffiliationOptions, getLifeModuleLanguageSelectorOptions, getNearestStateOptions, SUPPORTED_LIFE_MODULE_AFFILIATION_CONTEXTS, type OrderAffiliationSelection } from '../../domain/lifeModules/affiliations'
+import { CAPELLAN_COMMONALITY_CONTEXT, FREE_RASALHAGUE_REPUBLIC_CONTEXT, RASALHAGUE_CLAN_WAR_EXPATRIATE_ID, DRACONIS_COMBINE_CONTEXT, DRACONIS_DIERON_ID, DRACONIS_AZAMI_ID, FEDERATED_SUNS_CAPELLAN_MARCH_CONTEXT, FEDERATED_SUNS_DRACONIS_MARCH_CONTEXT, FEDERATED_SUNS_OUTBACK_CONTEXT, INDEPENDENT_ID, INDEPENDENT_TORTUGA_ID, getBirthAffiliationOptions, getBirthSubAffiliationOptions, getLifeModuleLanguageSelectorOptions, getNearestStateOptions, SUPPORTED_LIFE_MODULE_AFFILIATION_CONTEXTS, type OrderAffiliationSelection } from '../../domain/lifeModules/affiliations'
+import { LIFE_MODULE_CATALOG } from '../../domain/lifeModules/catalog'
+import { POINT_BUY_SKILLS } from '../../domain/pointBuy/catalog'
 import { TECHNICIAN_SUBSKILLS } from '../../domain/skillFields/catalog'
 import { APPROVED_ART_ANY_SUBJECTS } from '../../domain/skillFields/openSkillSubjects'
 import { validateOpenSkillSubject } from '../../domain/skillFields/openSkillSubjects'
@@ -18,6 +20,7 @@ interface Stage0WizardStepProps {
   davionNaturalAptitude: string
   davionArt: string
   survivalSubject: string
+  independentChoices?: Record<string, string>
   draconisTraitChoice?: string
   draconisWeaponChoice?: string
   draconisLanguageSubject?: string
@@ -45,6 +48,7 @@ interface Stage0WizardStepProps {
   onDavionNaturalAptitudeChange: (value: string) => void
   onDavionArtChange: (value: string) => void
   onSurvivalSubjectChange: (value: string) => void
+  onIndependentChoiceChange?: (key: string, value: string) => void
   onDraconisTraitChoiceChange?: (value: string) => void
   onDraconisWeaponChoiceChange?: (value: string) => void
   onDraconisLanguageSubjectChange?: (value: string) => void
@@ -78,6 +82,28 @@ export function Stage0WizardStep(props: Stage0WizardStepProps) {
   const lyranSelected = context?.affiliationId === 'affiliation.lyran-alliance'
   const rasalhagueSelected = context?.affiliationId === FREE_RASALHAGUE_REPUBLIC_CONTEXT.affiliationId
   const terranSelected = context?.affiliationId === 'affiliation.terran'
+  const independentSelected = context?.affiliationId === 'affiliation.independent'
+  const independentChoices = props.independentChoices ?? {}
+  const independentContextId = subSelected ? context?.id ?? INDEPENDENT_ID : INDEPENDENT_ID
+  const independentModule = LIFE_MODULE_CATALOG.find((entry) => entry.id === independentContextId)
+  const independentSkillChoices = independentModule?.awards.filter((award) => award.kind === 'modeled-skill-choice') ?? []
+  const independentLanguageRequired = ['stage0.independent.generic', 'stage0.independent.pirate', 'stage0.independent.spacer', INDEPENDENT_TORTUGA_ID].includes(independentContextId)
+  const independentNearestRequired = ['stage0.independent.generic', 'stage0.independent.pirate', 'stage0.independent.spacer'].includes(independentContextId)
+  const independentNearest = getNearestStateOptions().find((entry) => entry.id === independentChoices.nearestStateContext)
+  const independentLanguages = independentContextId === INDEPENDENT_TORTUGA_ID
+    ? getLifeModuleLanguageSelectorOptions('independent-tortuga-languages')
+    : independentNearest
+      ? [...new Set([independentNearest.primaryLanguage, ...independentNearest.secondaryLanguages, ...getLifeModuleLanguageSelectorOptions(independentNearest.affiliationLanguageSelector)])]
+      : []
+  const independentSkillOptions = (award: typeof independentSkillChoices[number]) => {
+    const allowed = award.allowedDestinationKeys
+    const values = allowed ?? POINT_BUY_SKILLS.filter((entry) => !entry.parameter).map((entry) => `${entry.id}/`)
+    return values.map((value) => {
+      const [skill, subject] = value.split('/')
+      return { value: subject ? `${skill}|${subject}` : skill, label: subject ? `${skill.replace('skill.', '')}/${subject}` : skill.replace('skill.', '') }
+    })
+  }
+  const independentChoicesReady = independentSelected && independentSkillChoices.every((award) => Boolean(independentChoices[award.id])) && (!independentNearestRequired || Boolean(independentNearest)) && (!independentLanguageRequired || Boolean(independentChoices.independentSecondaryLanguage && independentLanguages.includes(independentChoices.independentSecondaryLanguage)))
   const lyranAlarionSelected = effectiveSubAffiliation === 'stage0.lyran-alliance.alarion'
   const rasalhagueExpatriateSelected = effectiveSubAffiliation === RASALHAGUE_CLAN_WAR_EXPATRIATE_ID
   const capellanMarchSelected = context?.id === FEDERATED_SUNS_CAPELLAN_MARCH_CONTEXT.id
@@ -115,11 +141,12 @@ export function Stage0WizardStep(props: Stage0WizardStepProps) {
   const affiliationReady = Boolean(
     !props.previewFailed &&
     terranReady &&
+    (!independentSelected || independentChoicesReady) &&
     context &&
     props.affiliationLanguage &&
     affiliationLanguages.includes(props.affiliationLanguage) &&
     (!lyranSelected || (['Combat Paralysis', 'Glass Jaw'].includes(props.draconisTraitChoice ?? 'Combat Paralysis') && (!lyranAlarionSelected || (Boolean(props.draconisLanguageSubject?.trim()) && Boolean(props.draconisArtSubject?.trim()))))) &&
-    (draconisSelected ? ['Pain Resistance', 'Combat Sense'].includes(props.draconisTraitChoice ?? 'Pain Resistance') && ['Archery', 'Melee Weapons', 'Thrown Weapons/Blade'].includes(props.draconisWeaponChoice ?? 'Melee Weapons') && (!draconisAzamiSelected || validateOpenSkillSubject(props.survivalSubject).error === null) && (!draconisDieronSelected || (Boolean(props.draconisLanguageSubject?.trim()) && Boolean(props.draconisArtSubject?.trim()))) : capellanSelected ? (capellanSpecialSelected ? Boolean(props.draconisLanguageSubject?.trim()) && (context?.subAffiliationName !== 'Liao Commonality' || ['FedSuns', 'Lyran'].includes(props.davionNaturalAptitude)) && (!['Liao Commonality', 'St. Ives Commonality'].includes(context?.subAffiliationName ?? '') || Boolean(props.draconisArtSubject?.trim())) : secondaryLanguages.includes(props.secondaryLanguage)) : rasalhagueSelected ? Boolean(props.draconisArtSubject?.trim()) && (!rasalhagueExpatriateSelected || (Boolean(props.draconisLanguageSubject?.trim()) && ['Lyran', 'Draconis'].includes(props.draconisTraitChoice ?? ''))) : lyranSelected ? true : fwlSelected ? (getLifeModuleLanguageSelectorOptions('fwl-languages').includes(props.secondaryLanguage) && APPROVED_ART_ANY_SUBJECTS.includes(props.davionArt as (typeof APPROVED_ART_ANY_SUBJECTS)[number])) : davionSelected && ['Protocol', 'Strategy'].includes(props.davionNaturalAptitude) && (!subSelected || (outbackSelected ? Boolean(props.davionArt.trim()) && props.davionArt !== '__other__' && props.davionArt !== 'Interest/Other' && Boolean(props.survivalSubject.trim()) : draconisMarchSelected ? Boolean(props.davionArt.trim()) && props.davionArt !== '__other__' : capellanMarchSelected ? ['Cantonese', 'German', 'Mandarin Chinese', 'Russian', 'Spanish'].includes(props.davionArt) : APPROVED_ART_ANY_SUBJECTS.includes(props.davionArt as (typeof APPROVED_ART_ANY_SUBJECTS)[number]))) && orderReady
+    (draconisSelected ? ['Pain Resistance', 'Combat Sense'].includes(props.draconisTraitChoice ?? 'Pain Resistance') && ['Archery', 'Melee Weapons', 'Thrown Weapons/Blade'].includes(props.draconisWeaponChoice ?? 'Melee Weapons') && (!draconisAzamiSelected || validateOpenSkillSubject(props.survivalSubject).error === null) && (!draconisDieronSelected || (Boolean(props.draconisLanguageSubject?.trim()) && Boolean(props.draconisArtSubject?.trim()))) : capellanSelected ? (capellanSpecialSelected ? Boolean(props.draconisLanguageSubject?.trim()) && (context?.subAffiliationName !== 'Liao Commonality' || ['FedSuns', 'Lyran'].includes(props.davionNaturalAptitude)) && (!['Liao Commonality', 'St. Ives Commonality'].includes(context?.subAffiliationName ?? '') || Boolean(props.draconisArtSubject?.trim())) : secondaryLanguages.includes(props.secondaryLanguage)) : rasalhagueSelected ? Boolean(props.draconisArtSubject?.trim()) && (!rasalhagueExpatriateSelected || (Boolean(props.draconisLanguageSubject?.trim()) && ['Lyran', 'Draconis'].includes(props.draconisTraitChoice ?? ''))) : lyranSelected ? true : fwlSelected ? (getLifeModuleLanguageSelectorOptions('fwl-languages').includes(props.secondaryLanguage) && APPROVED_ART_ANY_SUBJECTS.includes(props.davionArt as (typeof APPROVED_ART_ANY_SUBJECTS)[number])) : independentSelected ? independentChoicesReady : davionSelected && ['Protocol', 'Strategy'].includes(props.davionNaturalAptitude) && (!subSelected || (outbackSelected ? Boolean(props.davionArt.trim()) && props.davionArt !== '__other__' && props.davionArt !== 'Interest/Other' && Boolean(props.survivalSubject.trim()) : draconisMarchSelected ? Boolean(props.davionArt.trim()) && props.davionArt !== '__other__' : capellanMarchSelected ? ['Cantonese', 'German', 'Mandarin Chinese', 'Russian', 'Spanish'].includes(props.davionArt) : APPROVED_ART_ANY_SUBJECTS.includes(props.davionArt as (typeof APPROVED_ART_ANY_SUBJECTS)[number]))) && orderReady
   ))
   const terranAffiliationReady = terranSelected ? terranReady : affiliationReady
   return <div className={`stage0-package-stack${universalComplete ? ' stage0-affiliation-layout' : ''}`}>
@@ -262,6 +289,19 @@ export function Stage0WizardStep(props: Stage0WizardStepProps) {
                 {(context?.id === 'stage0.terran.martian-citizen' || context?.id === 'stage0.terran.venusian-citizen') && <p className="scope-note">Choose the secondary Language above; this package applies its dependent Language award to that selection.</p>}
                 {context?.id === 'stage0.terran.venusian-citizen' && <p className="scope-note">Birth Year remains deferred until chronology is available. Final completion stays blocked until the restriction is resolved.</p>}
               </div>
+            </div>}
+            {independentSelected && <div className="stage0-secondary-action independent-choices">
+              <div><h4>{subSelected ? context?.displayName : 'Independent'}</h4><p>{subSelected ? 'Source-defined Independent sub-affiliation awards and required choices.' : '50 XP parent Independent affiliation package.'}</p></div>
+              {independentNearestRequired && <label htmlFor="stage0-independent-nearest-state">Nearest modeled state
+                <select id="stage0-independent-nearest-state" value={independentChoices.nearestStateContext ?? ''} onChange={(event) => props.onIndependentChoiceChange?.('nearestStateContext', event.target.value)}><option value="">Choose a state…</option>{getNearestStateOptions().map((entry) => <option key={entry.id} value={entry.id}>{nearestStateLabel(entry.displayName)}</option>)}</select>
+                <small>Choose the nearest state manually; this does not grant its affiliation awards.</small>
+              </label>}
+              {independentLanguageRequired && <label htmlFor="stage0-independent-language">{independentNearestRequired ? 'Nearest-state Language' : 'Tortuga Language'}
+                <select id="stage0-independent-language" value={independentChoices.independentSecondaryLanguage ?? ''} disabled={independentNearestRequired && !independentNearest} onChange={(event) => props.onIndependentChoiceChange?.('independentSecondaryLanguage', event.target.value)}><option value="">{independentNearestRequired && !independentNearest ? 'Choose a state first…' : 'Choose a Language…'}</option>{independentLanguages.map((language) => <option key={language}>{language}</option>)}</select>
+              </label>}
+              {independentSkillChoices.map((award) => <label key={award.id} htmlFor={`stage0-independent-${award.id}`}>Skill choice
+                <select id={`stage0-independent-${award.id}`} value={independentChoices[award.id] ?? ''} onChange={(event) => props.onIndependentChoiceChange?.(award.id, event.target.value)}><option value="">Choose a Skill…</option>{independentSkillOptions(award).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
+              </label>)}
             </div>}
             {!context && <p className="stage0-inactive-choice">Choose an affiliation to view applicable attributes.</p>}
             </section>

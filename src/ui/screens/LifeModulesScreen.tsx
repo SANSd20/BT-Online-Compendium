@@ -96,6 +96,7 @@ export function LifeModulesScreen({ onSave, initialCharacter = null }: LifeModul
   const [davionNaturalAptitude, setDavionNaturalAptitude] = useState('')
   const [davionArt, setDavionArt] = useState('')
   const [survivalSubject, setSurvivalSubject] = useState('')
+  const [independentChoices, setIndependentChoices] = useState<Record<string, string>>({})
   const [draconisTraitChoice, setDraconisTraitChoice] = useState('Pain Resistance')
   const [draconisWeaponChoice, setDraconisWeaponChoice] = useState('Melee Weapons')
   const [draconisLanguageSubject, setDraconisLanguageSubject] = useState('')
@@ -214,8 +215,8 @@ export function LifeModulesScreen({ onSave, initialCharacter = null }: LifeModul
   const stageExistingFallbackAwards = genericPendingAwards.filter((pending) => !stageExistingSlotAwards.some((candidate) => candidate.id === pending.id))
   const stagePresentation = state ? lifeModuleStagePresentation(state.phase) : null
   const stage0Preview = useMemo(() => character && state?.phase === 'stage-0-affiliation'
-    ? previewStage0Affiliation(character, stage0AffiliationContext, affiliationLanguage, secondaryLanguage, davionNaturalAptitude, davionArt, orderAffiliation, orderNearestStateContext, orderSecondaryLanguage, orderTechnicianSubskill, stage0SubAffiliation, survivalSubject, draconisTraitChoice, draconisWeaponChoice, { survival: survivalSubject, language: draconisLanguageSubject, art: draconisArtSubject, protocol: draconisTraitChoice, ...terranChoices })
-    : null, [character, state?.phase, stage0AffiliationContext, stage0SubAffiliation, affiliationLanguage, secondaryLanguage, davionNaturalAptitude, davionArt, survivalSubject, draconisTraitChoice, draconisWeaponChoice, draconisLanguageSubject, draconisArtSubject, orderAffiliation, orderNearestStateContext, orderSecondaryLanguage, orderTechnicianSubskill, terranChoices])
+    ? previewStage0Affiliation(character, stage0AffiliationContext, affiliationLanguage, secondaryLanguage, davionNaturalAptitude, davionArt, orderAffiliation, orderNearestStateContext, orderSecondaryLanguage, orderTechnicianSubskill, stage0SubAffiliation, survivalSubject, draconisTraitChoice, draconisWeaponChoice, { survival: survivalSubject, language: draconisLanguageSubject, art: draconisArtSubject, protocol: draconisTraitChoice, ...terranChoices, ...independentChoices })
+    : null, [character, state?.phase, stage0AffiliationContext, stage0SubAffiliation, affiliationLanguage, secondaryLanguage, davionNaturalAptitude, davionArt, survivalSubject, draconisTraitChoice, draconisWeaponChoice, draconisLanguageSubject, draconisArtSubject, orderAffiliation, orderNearestStateContext, orderSecondaryLanguage, orderTechnicianSubskill, terranChoices, independentChoices])
   const stage0PreviewSelections = state?.phase === 'stage-0-affiliation' ? [
     ...(stage0AffiliationContext ? ['Affiliation context selected'] : []),
     ...(stage0AffiliationContext ? [`Affiliation Sub: ${stage0SubAffiliation === 'no' ? 'No' : 'Selected'}`] : []),
@@ -703,6 +704,7 @@ export function LifeModulesScreen({ onSave, initialCharacter = null }: LifeModul
                 davionNaturalAptitude={davionNaturalAptitude}
                 davionArt={davionArt}
                 survivalSubject={survivalSubject}
+                independentChoices={independentChoices}
                 draconisTraitChoice={draconisTraitChoice}
                 draconisWeaponChoice={draconisWeaponChoice}
                 draconisLanguageSubject={draconisLanguageSubject}
@@ -722,8 +724,8 @@ export function LifeModulesScreen({ onSave, initialCharacter = null }: LifeModul
                 orderNearestStateContext={orderNearestStateContext}
                 orderSecondaryLanguage={orderSecondaryLanguage}
                 orderTechnicianSubskill={orderTechnicianSubskill}
-                onBirthAffiliationChange={(value) => { const context = getLifeModuleAffiliationContextByAffiliationId(value); setBirthAffiliationId(value); setStage0AffiliationContext(context?.id ?? ''); setStage0SubAffiliation('no'); setAffiliationLanguage(''); setSecondaryLanguage(''); setDavionNaturalAptitude(''); setDavionArt(''); setSurvivalSubject(''); setOrderSelectorOpen(false); setOrderAffiliation('no'); setOrderNearestStateContext(''); setOrderSecondaryLanguage('') }}
-                onContextChange={(value) => { setStage0AffiliationContext(value); setAffiliationLanguage(''); setSecondaryLanguage(''); setDavionNaturalAptitude(''); setDavionArt(''); setSurvivalSubject('') }}
+                onBirthAffiliationChange={(value) => { const context = getLifeModuleAffiliationContextByAffiliationId(value); setBirthAffiliationId(value); setStage0AffiliationContext(context?.id ?? ''); setStage0SubAffiliation('no'); setAffiliationLanguage(''); setSecondaryLanguage(''); setDavionNaturalAptitude(''); setDavionArt(''); setSurvivalSubject(''); setIndependentChoices({}); setOrderSelectorOpen(false); setOrderAffiliation('no'); setOrderNearestStateContext(''); setOrderSecondaryLanguage('') }}
+                onContextChange={(value) => { setStage0AffiliationContext(value); setAffiliationLanguage(''); setSecondaryLanguage(''); setDavionNaturalAptitude(''); setDavionArt(''); setSurvivalSubject(''); if (!value.startsWith('stage0.independent')) setIndependentChoices({}) }}
                 onSubAffiliationChange={(value) => {
                   const draconisParent = stage0AffiliationContext === DRACONIS_COMBINE_CONTEXT.id || getLifeModuleAffiliationContextByAffiliationId(birthAffiliationId)?.affiliationId === DRACONIS_COMBINE_CONTEXT.affiliationId
                   setStage0SubAffiliation(value)
@@ -734,12 +736,14 @@ export function LifeModulesScreen({ onSave, initialCharacter = null }: LifeModul
                   setSurvivalSubject('')
                   setDraconisLanguageSubject('')
                   setDraconisArtSubject('')
+                  if (value === 'no') setIndependentChoices({})
                 }}
                 onLanguageChange={setAffiliationLanguage}
                 onSecondaryLanguageChange={setSecondaryLanguage}
                 onDavionNaturalAptitudeChange={setDavionNaturalAptitude}
                 onDavionArtChange={setDavionArt}
                 onSurvivalSubjectChange={setSurvivalSubject}
+                onIndependentChoiceChange={(key, value) => setIndependentChoices((current) => ({ ...current, [key]: value }))}
                 onDraconisTraitChoiceChange={setDraconisTraitChoice}
                 onDraconisWeaponChoiceChange={setDraconisWeaponChoice}
                 onDraconisLanguageSubjectChange={setDraconisLanguageSubject}
@@ -751,7 +755,7 @@ export function LifeModulesScreen({ onSave, initialCharacter = null }: LifeModul
                 onOrderSecondaryLanguageChange={setOrderSecondaryLanguage}
                 onOrderTechnicianSubskillChange={setOrderTechnicianSubskill}
                 onApplyUniversal={() => operate(() => applyUniversalStage0(character, stage0AffiliationContext, affiliationLanguage), 'Universal Stage 0 package applied with explicit affiliation context.')}
-                onApplyAffiliation={() => operate(() => applyStage0Affiliation(character, stage0AffiliationContext, affiliationLanguage, secondaryLanguage, davionNaturalAptitude ? davionNaturalAptitude as 'Protocol' | 'Strategy' : undefined, davionArt || undefined, orderAffiliation, orderNearestStateContext || undefined, orderSecondaryLanguage || undefined, orderTechnicianSubskill || undefined, stage0SubAffiliation, survivalSubject, draconisTraitChoice as 'Pain Resistance' | 'Combat Sense', draconisWeaponChoice as 'Archery' | 'Melee Weapons' | 'Thrown Weapons/Blade', { survival: survivalSubject, language: draconisLanguageSubject, art: draconisArtSubject, protocol: davionNaturalAptitude, ...terranChoices }), 'Stage 0 birth, optional sub-affiliation, and optional order affiliation packages applied with explicit choices.')}
+                onApplyAffiliation={() => operate(() => applyStage0Affiliation(character, getLifeModuleAffiliationContextByAffiliationId(birthAffiliationId)?.affiliationId === 'affiliation.independent' ? 'stage0.independent' : stage0AffiliationContext, affiliationLanguage, secondaryLanguage, davionNaturalAptitude ? davionNaturalAptitude as 'Protocol' | 'Strategy' : undefined, davionArt || undefined, orderAffiliation, orderNearestStateContext || undefined, orderSecondaryLanguage || undefined, orderTechnicianSubskill || undefined, stage0SubAffiliation, survivalSubject, draconisTraitChoice as 'Pain Resistance' | 'Combat Sense', draconisWeaponChoice as 'Archery' | 'Melee Weapons' | 'Thrown Weapons/Blade', { survival: survivalSubject, language: draconisLanguageSubject, art: draconisArtSubject, protocol: davionNaturalAptitude, ...terranChoices, ...independentChoices }), 'Stage 0 birth, optional sub-affiliation, and optional order affiliation packages applied with explicit choices.')}
                 previewFailed={stage0PreviewFailed}
                 accumulatedValues={<LifeModuleAccumulatedValues character={character} previewCharacter={activePreview} />}
               />

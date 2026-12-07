@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "vitest run --exclude scripts/**",
-    "test:integration": "vitest run scripts/export-import.integration.test.ts",
+    "test:integration": "vitest run scripts/export-import.integration.test.ts scripts/canonical-stage0.integration.test.ts scripts/terran.integration.test.ts scripts/independent.integration.test.ts",
     "check": "npm run lint && npm run test && npm run build",
     "preview": "vite preview"
   },

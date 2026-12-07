@@ -320,3 +320,9 @@ GM discretion has distinct forms:
 Do not implement a universal unrestricted “ignore rules” switch. Validation should distinguish hard requirements, GM-arbitrable requirements, campaign-configurable restrictions, and informational conditions.
 
 A durable exception needs only the affected rule/requirement identifier, approved state, and an optional note. No GM account identity, approval date, session number, signature, or similar bureaucracy is required without a future established need.
+
+## Independent nearest-state Language decision
+
+For the Independent Stage 0 Generic, Pirate, and Spacer contexts, the selected nearest state is a manual player/GM contextual choice. The choice uses an existing supported affiliation-context identity and derives the legal Language domain from that context's authoritative primary and secondary Language data. It does not replace the Independent affiliation, grant awards or costs from the selected state, or establish citizenship. The state identity and dependent Language are persisted, and changing the state must revalidate the Language. Automatic geographical determination and historical territorial modeling are deferred.
+
+Tortuga uses its source-defined Taurian or Federated Suns Language domain without requiring a nearest-state selection. This decision is bounded to the Independent Language contract and does not authorize player-facing UI integration, geographical automation, or broader identity consolidation.

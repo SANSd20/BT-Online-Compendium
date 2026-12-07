@@ -481,6 +481,10 @@ export interface LifeModuleCreationState {
   /** Explicit UI selection. Absent preserves pre-Slice-80 saves, whose combined context includes its sub-affiliation. */
   stage0SubAffiliation?: string
   affiliationLanguage?: string
+  /** Added for Independent nearest-state Language contracts; contextual only. */
+  independentNearestStateContext?: string
+  /** Added for Independent nearest-state or named-state Language awards. */
+  independentSecondaryLanguage?: string
   orderAffiliation?: 'comstar' | 'word-of-blake'
   orderNearestStateContext?: string
   orderSecondaryLanguage?: string

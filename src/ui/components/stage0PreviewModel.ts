@@ -1,7 +1,7 @@
 import type { CharacterDefinition, ResolvedLifeModuleDestination } from '../../domain/character/model'
-import { CAPELLAN_COMMONALITY_ID, DRACONIS_COMBINE_ID, FEDERATED_SUNS_CAPELLAN_MARCH_ID, FEDERATED_SUNS_CRUCIS_MARCH_ID, FEDERATED_SUNS_DRACONIS_MARCH_ID, FEDERATED_SUNS_OUTBACK_ID } from '../../domain/lifeModules/catalog'
+import { CAPELLAN_COMMONALITY_ID, DRACONIS_COMBINE_ID, FEDERATED_SUNS_CAPELLAN_MARCH_ID, FEDERATED_SUNS_CRUCIS_MARCH_ID, FEDERATED_SUNS_DRACONIS_MARCH_ID, FEDERATED_SUNS_OUTBACK_ID, INDEPENDENT_ID } from '../../domain/lifeModules/catalog'
 import { type OrderAffiliationSelection, resolveLifeModuleAffiliationContext } from '../../domain/lifeModules/affiliations'
-import { applyCapellanCommonality, applyDraconisCombine, applyFederatedSunsMarch, applyFederatedSunsCrucisMarch, applyFreeRasalhagueRepublic, applyFreeWorldsLeague, applyTerranAffiliation, applyUniversalStage0, previewFederatedSunsCrucisMarch, previewOrderAffiliation, resolvePendingLifeModuleAward } from '../../engine/lifeModuleEngine'
+import { applyCapellanCommonality, applyDraconisCombine, applyFederatedSunsMarch, applyFederatedSunsCrucisMarch, applyFreeRasalhagueRepublic, applyFreeWorldsLeague, applyIndependentAffiliation, applyTerranAffiliation, applyUniversalStage0, previewFederatedSunsCrucisMarch, previewOrderAffiliation, resolvePendingLifeModuleAward } from '../../engine/lifeModuleEngine'
 
 export type LifeModulesThemeIdentity = {
   className: string
@@ -86,6 +86,20 @@ export function previewStage0Affiliation(
         return previewOrderAffiliation(resolvePendingLifeModuleAward(preview, pending.id, destination), orderAffiliation, orderNearestStateContext, orderSecondaryLanguage, orderTechnicianSubskill)
       }
       return previewOrderAffiliation(preview, orderAffiliation, orderNearestStateContext, orderSecondaryLanguage, orderTechnicianSubskill)
+    }
+    const independentContext = resolveLifeModuleAffiliationContext(affiliationContext)
+    if (independentContext.support === 'supported' && independentContext.context.affiliationId === 'affiliation.independent') {
+      try {
+        const preview = applyIndependentAffiliation(withUniversal, INDEPENDENT_ID, { ...draconisChoices, subAffiliationContext: subAffiliationSelection && subAffiliationSelection !== 'no' ? subAffiliationSelection : 'no' })
+        preview.creation.lifeModules!.stage0AffiliationContext = affiliationContext
+        preview.creation.lifeModules!.stage0SubAffiliation = subAffiliationSelection && subAffiliationSelection !== 'no' ? subAffiliationSelection : 'no'
+        return previewOrderAffiliation(preview, orderAffiliation, orderNearestStateContext, orderSecondaryLanguage, orderTechnicianSubskill)
+      } catch {
+        const partial = structuredClone(withUniversal)
+        partial.creation.lifeModules!.stage0AffiliationContext = affiliationContext
+        partial.creation.lifeModules!.stage0SubAffiliation = subAffiliationSelection && subAffiliationSelection !== 'no' ? subAffiliationSelection : 'no'
+        return previewOrderAffiliation(partial, orderAffiliation, orderNearestStateContext, orderSecondaryLanguage, orderTechnicianSubskill)
+      }
     }
     if (affiliationContext === FEDERATED_SUNS_CRUCIS_MARCH_ID) {
       const includeSub = !subAffiliationSelection || subAffiliationSelection === affiliationContext

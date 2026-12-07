@@ -25,6 +25,7 @@ import { knownPendingChoiceValues, modeledSkillChoiceOptions, pendingOpenSubject
 import { isOpenSubjectSkillId, openSkillSubjectDestination } from '../domain/skillFields/openSkillSubjects'
 import {
   COMSTAR_ORDER_ID,
+  INDEPENDENT_ID,
   ORDER_AFFILIATION_IDS,
   WORD_OF_BLAKE_ORDER_ID,
   getLifeModuleAffiliationContextByAffiliationId,
@@ -816,7 +817,7 @@ function validateLifeModules(character: CharacterDefinition, issues: ValidationI
       return
     }
     let catalogAward: LifeModuleAward | undefined
-    try { catalogAward = getLifeModule(award.moduleId).awards.find((entry) => entry.id === award.awardId) } catch { /* malformed below */ }
+    try { catalogAward = effectiveLifeModuleAwards(character, getLifeModule(award.moduleId)).find((entry) => entry.id === award.awardId) } catch { /* malformed below */ }
     const poolAward = catalogAward?.kind === 'flexible-xp' && catalogAward.allocationMode === 'pool' ? catalogAward : undefined
     const isPool = poolAward !== undefined
     const expectedXp = catalogAward?.kind === 'flexible-xp' ? (catalogAward.allocationMode === 'pool' ? 0 : catalogAward.xpPerGrant) : catalogAward && 'xp' in catalogAward ? catalogAward.xp : undefined
@@ -1061,7 +1062,7 @@ function validateResolvedLifeModuleAwards(character: CharacterDefinition, issues
   state.resolvedAwards.forEach((resolved, index) => {
     let module: LifeModuleDefinition | undefined
     try { module = getLifeModule(resolved.moduleId) } catch { /* reported below */ }
-    const award = module?.awards.find((entry) => entry.id === resolved.awardId)
+    const award = module ? effectiveLifeModuleAwards(character, module).find((entry) => entry.id === resolved.awardId) : undefined
     const key = `${resolved.provenanceId}/${resolved.moduleId}/${resolved.awardId}/${lifeModuleDestinationKey(resolved.destination)}`
     if (seen.has(key) && !(award?.kind === 'flexible-xp' && award.allocationMode === 'pool')) issues.push(issue('life-modules.resolution.duplicate', `creation.lifeModules.resolvedAwards.${index}`, 'A required choice cannot use the same destination more than once.'))
     seen.add(key)
@@ -1319,7 +1320,7 @@ function validateChoiceGrantBalance(character: CharacterDefinition, issues: Vali
     const key = requirement.provenanceId ? `${requirement.provenanceId}/${requirement.moduleId}/${requirement.awardId}` : `${requirement.moduleId}/${requirement.awardId}`
     let module: LifeModuleDefinition | undefined
     try { module = getLifeModule(requirement.moduleId) } catch { /* handled below */ }
-    const award = module?.awards.find((entry) => entry.id === requirement.awardId)
+    const award = module ? effectiveLifeModuleAwards(character, module).find((entry) => entry.id === requirement.awardId) : undefined
     const catalogCount = award ? lifeModuleAwardGrantCount(award) : null
     if (seen.has(key) || !state.selectedModuleIds.includes(requirement.moduleId) || catalogCount === null || requirement.requiredGrants !== catalogCount) {
       issues.push(issue('life-modules.choice-requirement.malformed', 'creation.lifeModules.choiceGrantRequirements', 'Choice grant requirements must uniquely match selected catalog awards.'))
@@ -1342,7 +1343,7 @@ function validateChoiceGrantBalance(character: CharacterDefinition, issues: Vali
       let module: LifeModuleDefinition | undefined
       try { module = getLifeModule(moduleId) } catch { continue }
       if (moduleId === 'stage4.comstar-word-of-blake-service') continue
-      for (const award of module.awards) {
+      for (const award of effectiveLifeModuleAwards(character, module)) {
         if (state.stage0SubAffiliation === 'no' && (award.id.startsWith('commonality.') || award.id.startsWith('crucis.'))) continue
         const hasRequirement = state.choiceGrantRequirements.some((requirement) => requirement.moduleId === moduleId && requirement.awardId === award.id)
         if (lifeModuleAwardGrantCount(award) !== null && !hasRequirement) {
@@ -1360,6 +1361,16 @@ function lifeModuleAwardGrantCount(award: LifeModuleAward): number | null {
   if (award.kind === 'any-skill-choice' || award.kind === 'multi-skill-choice' || award.kind === 'modeled-skill-choice') return award.count
   if (award.kind === 'flexible-xp') return award.allocationMode === 'pool' ? 0 : award.count
   return null
+}
+
+function effectiveLifeModuleAwards(character: CharacterDefinition, module: LifeModuleDefinition): LifeModuleAward[] {
+  const state = character.creation.lifeModules
+  if (module.id !== INDEPENDENT_ID || !state || !state.stage0SubAffiliation || state.stage0SubAffiliation === 'no') return module.awards
+  try {
+    return [...module.awards, ...getLifeModule(state.stage0SubAffiliation).awards]
+  } catch {
+    return module.awards
+  }
 }
 
 function lifeModuleDestinationKey(destination: { type: string; targetId: string; parameter?: { kind: string; value: string }; parameters?: Record<string, string | number | boolean> }): string {

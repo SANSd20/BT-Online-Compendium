@@ -44,6 +44,14 @@ import { BASIC_TRAINING_FIELD_ID, BASIC_TRAINING_NAVAL_FIELD_ID, CAVALRY_FIELD_I
 describe('Life Module Alpha catalog', () => {
   it('contains the audited Core entries through the minimal Stage 4 branch', () => {
     expect(LIFE_MODULE_CATALOG.map((entry) => entry.id)).toEqual([
+      'stage0.independent',
+      'stage0.independent.antallos',
+      'stage0.independent.astrokaszy',
+      'stage0.independent.generic',
+      'stage0.independent.mercenary',
+      'stage0.independent.pirate',
+      'stage0.independent.spacer',
+      'stage0.independent.tortuga',
       'stage0.terran',
       'stage0.terran.belter',
       'stage0.terran.lunar-citizen',
