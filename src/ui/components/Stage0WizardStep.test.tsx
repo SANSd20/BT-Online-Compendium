@@ -69,35 +69,33 @@ describe('merged Stage 0 wizard step', () => {
     expect(selected).toContain('id="stage0-affiliation-context" data-control-status="valid"')
   })
 
-  it('keeps the ComStar/WoB surface unavailable for new characters', () => {
+  it('exposes the supported ComStar/WoB surface for new characters', () => {
     const markup = renderToStaticMarkup(<Stage0WizardStep phase="stage-0-affiliation" affiliationContext={CAPELLAN_COMMONALITY_ID} subAffiliation="no" affiliationLanguage="Mandarin Chinese" secondaryLanguage="Russian" {...davionChoices} {...orderChoices} orderAffiliation="comstar" birthAffiliationId="affiliation.capellan-confederation" {...handlers} />)
-    expect(markup).toContain('id="stage0-order-enabled" type="checkbox" disabled=""')
-    expect(markup).toContain('id="stage0-order-comstar" type="radio" disabled=""')
-    expect(markup).toContain('id="stage0-order-wob" type="radio" disabled=""')
-    expect(markup).not.toContain('id="stage0-order-nearest-state"')
-    expect(markup).toContain('ComStar and Word of Blake character creation will be available in a future release.')
+    expect(markup).toContain('id="stage0-order-enabled" type="checkbox" checked=""')
+    expect(markup).toContain('id="stage0-order-comstar" type="radio"')
+    expect(markup).toContain('id="stage0-order-wob" type="radio"')
+    expect(markup).toContain('id="stage0-order-nearest-state"')
   })
 
-  it('uses an unchecked master control for No order with disabled visible choices', () => {
+  it('uses an unchecked master control for No order with visible choices', () => {
     const markup = renderToStaticMarkup(<Stage0WizardStep phase="stage-0-affiliation" affiliationContext={CAPELLAN_COMMONALITY_ID} subAffiliation="no" affiliationLanguage="Mandarin Chinese" secondaryLanguage="Russian" {...davionChoices} {...orderChoices} {...handlers} />)
-    expect(markup).toContain('id="stage0-order-enabled" type="checkbox" disabled=""')
+    expect(markup).toContain('id="stage0-order-enabled" type="checkbox"')
     expect(markup).toContain('id="stage0-order-comstar" type="radio" disabled=""')
     expect(markup).toContain('id="stage0-order-wob" type="radio" disabled=""')
-    expect(markup).not.toContain('id="stage0-order-nearest-state"')
   })
 
-  it('does not expose order controls through a requested open state', () => {
+  it('opens order controls through a requested open state', () => {
     const markup = renderToStaticMarkup(<Stage0WizardStep phase="stage-0-affiliation" affiliationContext={CAPELLAN_COMMONALITY_ID} subAffiliation="no" affiliationLanguage="Mandarin Chinese" secondaryLanguage="Russian" {...davionChoices} {...orderChoices} orderSelectorOpen {...handlers} />)
-    expect(markup).toContain('id="stage0-order-enabled" type="checkbox" disabled=""')
-    expect(markup).toContain('id="stage0-order-comstar" type="radio" disabled=""')
-    expect(markup).toContain('id="stage0-order-wob" type="radio" disabled=""')
+    expect(markup).toContain('id="stage0-order-enabled" type="checkbox" checked=""')
+    expect(markup).toContain('id="stage0-order-comstar" type="radio"')
+    expect(markup).toContain('id="stage0-order-wob" type="radio"')
   })
 
-  it('does not expose nearest-state choices while order creation is unavailable', () => {
+  it('exposes nearest-state choices while order creation is available', () => {
     const markup = renderToStaticMarkup(<Stage0WizardStep phase="stage-0-affiliation" affiliationContext={CAPELLAN_COMMONALITY_ID} subAffiliation="no" affiliationLanguage="Mandarin Chinese" secondaryLanguage="Russian" {...davionChoices} {...orderChoices} orderAffiliation="comstar" orderSelectorOpen {...handlers} />)
-    expect(markup).not.toContain('id="stage0-order-nearest-state"')
-    expect(markup).not.toContain('id="stage0-order-language"')
-    expect(markup).not.toContain('id="stage0-order-technician"')
+    expect(markup).toContain('id="stage0-order-nearest-state"')
+    expect(markup).toContain('id="stage0-order-language"')
+    expect(markup).toContain('id="stage0-order-technician"')
   })
 
   it('shows both packages while Universal is active without a silent default', () => {

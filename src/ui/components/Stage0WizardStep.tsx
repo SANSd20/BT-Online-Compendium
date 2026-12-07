@@ -114,10 +114,9 @@ export function Stage0WizardStep(props: Stage0WizardStepProps) {
   const draconisDieronSelected = effectiveSubAffiliation === DRACONIS_DIERON_ID
   const outbackInterestSelected = outbackSelected && props.davionArt.startsWith('Interest/')
   const secondaryLanguages = capellanSelected ? getLifeModuleLanguageSelectorOptions(context?.subAffiliationName === 'Victoria Commonality' ? 'any-language' : context?.subAffiliationName === 'St. Ives Commonality' ? 'federated-suns-languages' : context?.subAffiliationName === 'Liao Commonality' ? 'capellan-liao-language' : CAPELLAN_COMMONALITY_CONTEXT.secondaryLanguageSelector) : []
-  // The order-affiliation rules remain modeled for saved characters and future
-  // activation, but new character selection is intentionally unavailable in
-  // this release.
-  const orderSelectionAvailable = false
+  // The order-affiliation rules are source-backed and available through the
+  // bounded explicit-choice Stage 0 workflow.
+  const orderSelectionAvailable = true
   const orderSelected = orderSelectionAvailable && effectiveOrderAffiliation !== 'no'
   const orderSelectorOpen = orderSelectionAvailable && (props.orderSelectorOpen || orderSelected)
   const nearestState = getNearestStateOptions().find((entry) => entry.id === props.orderNearestStateContext)

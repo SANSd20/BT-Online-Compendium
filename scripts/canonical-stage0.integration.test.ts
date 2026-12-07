@@ -91,6 +91,43 @@ describe('canonical Stage 0 browser pilot', () => {
     } finally { await browser.close(); await server.close(); await rm(scratch, { recursive: true, force: true }) }
   }, 120000)
 
+  it.each([
+    ['ComStar', '#stage0-order-comstar', 'ComStar affiliation layer'],
+    ['Word of Blake', '#stage0-order-wob', 'Word of Blake affiliation layer'],
+  ])('%s completes the player-facing Stage 0 order journey with explicit choices and persistence', async (_label, orderSelector, expectedOrder) => {
+    const server = await startServer(fileURLToPath(new URL('..', import.meta.url)))
+    const browser = await chromium.launch({ headless: true, ...(browserExecutablePath ? { executablePath: browserExecutablePath } : {}) })
+    try {
+      const context = await browser.newContext()
+      const page = await context.newPage()
+      await page.goto(`${server.url}/#/`, { waitUntil: 'domcontentloaded' })
+      await page.getByRole('link', { name: 'Start Life Modules' }).click()
+      await page.getByLabel('Character name').fill(`Stage 0 ${_label}`)
+      await page.getByLabel('Campaign Year').fill('3059')
+      await page.getByRole('button', { name: 'Next' }).click()
+      await page.selectOption('#stage0-affiliation', { label: 'Capellan Confederation' })
+      await page.selectOption('#stage0-affiliation-language', { label: 'Mandarin Chinese' })
+      await page.selectOption('#stage0-affiliation-context', { label: 'No Sub-affiliation' })
+      await page.selectOption('#stage0-secondary-language', { index: 1 })
+      await page.locator('#stage0-order-enabled').check()
+      await page.locator(orderSelector).check()
+      await page.selectOption('#stage0-order-nearest-state', { index: 1 })
+      await page.selectOption('#stage0-order-language', { index: 1 })
+      await page.selectOption('#stage0-order-technician', { index: 1 })
+      expect(await page.getByRole('button', { name: 'Continue' }).last().isEnabled()).toBe(true)
+      await page.getByRole('button', { name: 'Continue' }).last().click()
+      await page.getByText('Early Childhood module', { exact: false }).first().waitFor({ state: 'visible' })
+      const body = await page.locator('body').innerText()
+      expect(body).toContain(expectedOrder)
+      await page.getByRole('button', { name: 'Save draft' }).click()
+      expect(await page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith('bt-online-compendium:character:')))).toBe(true)
+      await context.close()
+    } finally {
+      await browser.close()
+      await server.close()
+    }
+  }, 120000)
+
   it('accepts desktop, tablet, mobile, and keyboard interaction without overflow', async () => {
     const scratch = await mkdtemp(join(tmpdir(), 'atow-canonical-responsive-'))
     const server = await startServer(fileURLToPath(new URL('..', import.meta.url)))
