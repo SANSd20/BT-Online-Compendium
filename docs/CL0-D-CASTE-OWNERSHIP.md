@@ -134,3 +134,54 @@ restriction, provenance, package history, and JSON persistence are verified.
 
 **Status: CL0-D-R5 implemented and locally verified; ProtoMech conflict remains
 gated and CL0-D-R6 integrated caste acceptance remains next.**
+
+## Formal CL0-D closure
+
+CL0-D is closed with the approved exception `CL0-D-EX01`.
+
+CL0-D-R1 through CL0-D-R7 are completed and accepted. The five primary castes
+and seven modeled Warrior identities are represented; six Warrior pathways are
+executable. Normal Human, Aerospace, Elemental, and MechWarrior Phenotypes,
+required choices, conditional awards, atomic package transactions, duplicate
+prevention, XP accounting, persistence, provenance, and the reconciled Clan
+language inventory are accepted against the current implementation.
+
+### CL0-D-EX01 — ProtoMech Phenotype Rules Conflict
+
+This remains an unresolved published-rules conflict: Aerospace Phenotype grants
+Glass Jaw, while Trueborn Sibko prohibits Glass Jaw for ProtoMech Warriors. The
+affected ProtoMech pathway remains explicitly gated. The implementation keeps
+an independent ProtoMech identity, rejects the invalid transaction atomically,
+applies no partial awards, removes no Trait automatically, and invents no
+exception or bypass. Ordinary Aerospace Warrior execution remains supported.
+
+The exception does not block CL0-D closure, but it continues to block affected
+ProtoMech creation and must remain preserved through CL0-E, CL0-F, and later
+development. Accepting this exception does not authorize changing the published
+rules.
+
+## Preserved boundaries and continuation
+
+Field Aptitude, Clan Skill Fields, caste-specific downstream training, and
+remaining Clan Life Modules retain their later-stage ownership. Dual-mode
+chronology and historical eligibility remain deferred. Legitimate downstream
+readiness gates remain in force. Public Clan activation remains disabled.
+
+CL0-E — Player-facing Stage 0 Integration — is the next milestone. It must
+provide player-facing Clan identity, parent and individual Clan selection,
+caste and Warrior sub-caste selection, applicable Phenotype and language
+selection, required package choices, preview, commitment, validation,
+persistence, public activation controls, and preservation of `CL0-D-EX01`.
+
+## Accepted evidence
+
+The closure relies on the unchanged application checkpoint
+`71e1364a14c1ee3c7fd409f07f1f1809f4e28314`:
+
+- CL0-D-R6: 20 focused files / 76 tests; 118 unit files / 748 tests; `npm run
+  check`; production build; browser integration 27/27; `git diff --check`.
+- CL0-D-R7: 8 focused files / 151 tests; complete Stage 0 Clan language source
+  reconciliation; no repository changes.
+
+**Status: CL0-D closed with approved exception CL0-D-EX01. CL0-E remains next;
+public Clan activation and ProtoMech creation remain disabled where gated.**
