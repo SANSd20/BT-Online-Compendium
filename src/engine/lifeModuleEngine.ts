@@ -545,7 +545,12 @@ function applyHomeworldClanPackage(character: CharacterDefinition, operation: Ex
   }
   const resolvedAwards = [...pkg.fixedAwards]
   for (const choice of pkg.choices) {
-    if (choice.kind === 'attribute-allocation') {
+    if (choice.kind === 'language') {
+      const language = selected(choice.id) as 'Goliath Scorpion Battle Language' | 'Russian'
+      if (!choice.allowedSubjects.includes(language)) throw new Error(`Invalid Homeworld Clan language choice for ${choice.id}: ${language}`)
+      if (language === 'Goliath Scorpion Battle Language' && next.clanCaste?.id !== 'warrior') throw new Error('Goliath Scorpion Battle Language requires the Warrior caste.')
+      next.clanLanguageSelections = [...(next.clanLanguageSelections ?? []), { id: choice.id, language, packageId: `stage0.clan-sub-affiliation.${operation.clanId}`, source: { ...choice.source } }]
+    } else if (choice.kind === 'attribute-allocation') {
       const positive = selected(`${choice.id}.positive`).toUpperCase()
       const negative = selected(`${choice.id}.negative`).toUpperCase()
       if (!ATTRIBUTE_IDS.includes(positive as (typeof ATTRIBUTE_IDS)[number]) || !ATTRIBUTE_IDS.includes(negative as (typeof ATTRIBUTE_IDS)[number]) || positive === negative) throw new Error('Fire Mandrill Attribute choices must be distinct valid Attributes.')
@@ -591,7 +596,7 @@ function applyHomeworldClanPackage(character: CharacterDefinition, operation: Ex
     applyDestinationAward(next, destination, award.xp, provenanceId)
   }
   const packageId = `stage0.clan-sub-affiliation.${operation.clanId}`
-  const history: ClanPackageHistoryRecord = { version: 1, transactionId: makeId(undefined, `txn-${packageId}`), characterId: next.id, clanId: operation.clanId, parentAffiliationId: 'affiliation.clan', packageId, status: 'committed', awards: resolvedAwards.map((award) => ({ id: award.id, type: award.kind === 'attribute' ? 'attribute-xp' : award.kind === 'trait' ? 'trait-xp' : 'skill-xp', destination: award.subject, amount: award.xp, packageId, source: { ...award.source } })), choices: Object.entries(choices).map(([id, value]) => ({ id, option: value, resolvedDestination: value, awardId: id, packageId, source: { ...pkg.identity.source } })), source: { ...pkg.identity.source }, committedAt: new Date().toISOString() }
+  const history: ClanPackageHistoryRecord = { version: 1, transactionId: makeId(undefined, `txn-${packageId}`), characterId: next.id, clanId: operation.clanId, parentAffiliationId: 'affiliation.clan', packageId, status: 'committed', awards: resolvedAwards.map((award) => ({ id: award.id, type: award.kind === 'attribute' ? 'attribute-xp' : award.kind === 'trait' ? 'trait-xp' : 'skill-xp', destination: award.subject, amount: award.xp, packageId, source: { ...award.source } })), choices: Object.entries(choices).map(([id, value]) => ({ id, option: value, resolvedDestination: value, awardId: id, packageId, source: { ...pkg.identity.source }, ...(pkg.choices.some((entry) => entry.id === id && entry.kind === 'language') ? { choiceType: 'language' as const } : {}) })), source: { ...pkg.identity.source }, committedAt: new Date().toISOString() }
   next.clanPackageHistory = [history]
   next.clanSubAffiliationId = operation.clanId
   state.selectedModuleIds.push(packageId)

@@ -52,19 +52,19 @@ state.
 | Trueborn and Freeborn identity | Clan identity foundation | Preserved; downstream restrictions remain governed |
 | Caste-specific Life Modules | Later Life Module stages | Not activated by CL0-D |
 
-## Goliath Scorpion language
+## Clan language-selection contract
 
 The page 70 ledger records Goliath Scorpion Battle Language as Warrior-caste
-only and Russian as the alternative. The current package contract preserves
-that condition in its source restrictions. A language-selection control is not
-added here because the existing transaction does not yet own a general Clan
-language-choice contract. Applying a language award without that contract
-would invent both destination and transaction semantics.
+only and Russian as the alternative. CL0-D-R5 adds a package-owned language
+selection contract with those two canonical identities. Battle Language is
+rejected for non-Warrior castes; Russian remains the alternative without a
+Warrior-only restriction.
 
-The Goliath Scorpion row does not print a separate signed XP award for either
-listed language. This is therefore a conditional language destination, not a
-new +20 XP award. The existing Fire Mandrill secondary-language award remains
-separate and is not reused for Goliath Scorpion.
+The Goliath Scorpion row does not print a separate signed XP award or explicit
+proficiency increment for either listed language. The selection is therefore
+persisted as package-owned language metadata and does not create a Language
+Skill ledger entry or invented XP. The existing Fire Mandrill secondary-
+language award remains separate and is not reused for Goliath Scorpion.
 
 ## CL0-D-R2 boundary
 
@@ -121,9 +121,16 @@ creation is disabled.
 
 Verification covers explicit identity selection, shared-row provenance,
 ProtoMech atomic gating, Warrior Other awards, persistence-compatible model
-fields, and regression behavior. CL0-D-R5 remains the Clan language-selection
-contract and Goliath Scorpion Battle Language; CL0-D-R6 remains integrated caste
-acceptance.
+fields, Goliath Scorpion Warrior-only language selection, JSON round trips, and
+regression behavior. CL0-D-R6 remains integrated caste acceptance.
 
-**Status: CL0-D-R4 implemented and locally verified; ProtoMech conflict and
-Clan language selection remain explicitly gated.**
+## CL0-D-R5 checkpoint
+
+CL0-D-R5 implements the bounded Clan language-selection contract required by
+the Page 70 Goliath Scorpion record. It preserves the distinction between a
+language identity selection and a signed Language Skill award: no XP or
+proficiency is invented where the source does not specify one. The selection,
+restriction, provenance, package history, and JSON persistence are verified.
+
+**Status: CL0-D-R5 implemented and locally verified; ProtoMech conflict remains
+gated and CL0-D-R6 integrated caste acceptance remains next.**

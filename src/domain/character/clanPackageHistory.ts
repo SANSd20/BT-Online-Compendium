@@ -24,6 +24,7 @@ export interface ClanHistoryChoice {
   awardId: string
   packageId: string
   source: SourceCitation
+  choiceType?: 'language'
 }
 
 export interface ClanPackageHistoryRecord {
@@ -82,9 +83,10 @@ export function validateClanPackageHistory(
       const choicePath = `${path}.choices.${choiceIndex}`
       if (!choice.id || choiceIds.has(choice.id) || !choice.option || !choice.awardId || choice.packageId !== record.packageId || !choice.source?.sourceId) issues.push(`${choicePath} has missing, duplicate, stale, or inconsistent choice provenance.`)
       choiceIds.add(choice.id)
-      const resolved = resolveClanDestination(choice.resolvedDestination)
-      if (resolved.status === 'UNSUPPORTED_DESTINATION' || resolved.status === 'SOURCE_AMBIGUITY') issues.push(`${choicePath} has an unsupported resolved destination.`)
-      if (!record.awards.some((award) => award.id === choice.awardId && award.packageId === record.packageId)) issues.push(`${choicePath} references an unknown award identity.`)
+      const resolved = choice.choiceType === 'language' ? undefined : resolveClanDestination(choice.resolvedDestination)
+      if (resolved && (resolved.status === 'UNSUPPORTED_DESTINATION' || resolved.status === 'SOURCE_AMBIGUITY')) issues.push(`${choicePath} has an unsupported resolved destination.`)
+      if (!choice.choiceType && !record.awards.some((award) => award.id === choice.awardId && award.packageId === record.packageId)) issues.push(`${choicePath} references an unknown award identity.`)
+      if (choice.choiceType === 'language' && !catalog?.choices.some((item) => item.id === choice.id && item.kind === 'language')) issues.push(`${choicePath} references an invalid language choice.`)
     }
   }
   if (history.filter((record) => record.clanId && record.packageId).length > 1) issues.push('Only one specific Homeworld Clan package may be committed per character.')

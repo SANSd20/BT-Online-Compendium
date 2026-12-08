@@ -702,6 +702,8 @@ export interface CharacterDefinition {
   clanCaste?: ClanCasteState
   /** Internal Stage 0 identity for the source-shared Aerospace/ProtoMech row or Warrior Other. */
   clanWarriorIdentity?: ClanWarriorIdentity
+  /** Source-defined Clan language selection metadata; not a signed Skill award. */
+  clanLanguageSelections?: ClanLanguageSelection[]
   clanBirthOrigin?: ClanBirthOriginState
   clanCareerContext?: ClanCareerContext
   clanFieldAptitude?: ClanFieldAptitudeState
@@ -721,6 +723,13 @@ export interface CharacterDefinition {
   personalDescription?: PersonalDescription
   playState?: PlayStateFoundation
   finalizedSnapshots?: FinalizedCharacterSnapshot[]
+}
+
+export interface ClanLanguageSelection {
+  id: string
+  language: 'Goliath Scorpion Battle Language' | 'Russian'
+  packageId: string
+  source: SourceCitation
 }
 
 export type ChronologyMode = 'fixed-dob' | 'progression-derived'

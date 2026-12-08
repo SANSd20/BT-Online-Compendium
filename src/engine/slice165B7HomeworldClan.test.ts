@@ -92,7 +92,7 @@ describe('Alpha Slice 165-B7 atomic Homeworld Clan packages', () => {
 
   it.each([
     ['cloud-cobra', { 'cloud-cobra.theology': 'Interest/Theology/Clan Theology', 'cloud-cobra.other-skill': 'Negotiation' }],
-    ['goliath-scorpion', { 'goliath-scorpion.trait': 'Exceptional Attribute/INT' }],
+    ['goliath-scorpion', { 'goliath-scorpion.trait': 'Exceptional Attribute/INT', 'goliath-scorpion.language': 'Goliath Scorpion Battle Language' }],
   ] as const)('commits %s through its bounded destination contract', (clanId, choices) => {
     const transaction = buildLifeModuleTransaction(fixture(), [{ kind: 'grant-homeworld-clan-package', clanId, choices }])
     validateLifeModuleTransaction(transaction)
@@ -100,5 +100,18 @@ describe('Alpha Slice 165-B7 atomic Homeworld Clan packages', () => {
     const committed = commitLifeModuleTransaction(transaction)
     expect(committed.clanSubAffiliationId).toBe(clanId)
     expect(decodeCharacter(encodeCharacter(committed), { allowInternalClanRecord: true }).clanPackageHistory).toEqual(committed.clanPackageHistory)
+  })
+
+  it('requires Goliath Scorpion Battle Language to use the Warrior caste and persists no invented XP award', () => {
+    const nonWarrior = fixture(); nonWarrior.clanCaste = clanCasteState('scientist')
+    const invalid = buildLifeModuleTransaction(nonWarrior, [{ kind: 'grant-homeworld-clan-package', clanId: 'goliath-scorpion', choices: { 'goliath-scorpion.trait': 'Exceptional Attribute/INT', 'goliath-scorpion.language': 'Goliath Scorpion Battle Language' } }])
+    expect(invalid.status).toBe('failed')
+    const transaction = buildLifeModuleTransaction(fixture(), [{ kind: 'grant-homeworld-clan-package', clanId: 'goliath-scorpion', choices: { 'goliath-scorpion.trait': 'Exceptional Attribute/INT', 'goliath-scorpion.language': 'Goliath Scorpion Battle Language' } }])
+    validateLifeModuleTransaction(transaction)
+    const committed = commitLifeModuleTransaction(transaction)
+    expect(committed.clanLanguageSelections).toEqual([expect.objectContaining({ language: 'Goliath Scorpion Battle Language' })])
+    expect(committed.skills.some((entry) => entry.address.skillId === 'skill.language' && entry.address.parameter?.value === 'Goliath Scorpion Battle Language')).toBe(false)
+    expect(committed.clanPackageHistory?.[0].choices).toContainEqual(expect.objectContaining({ choiceType: 'language' }))
+    expect(decodeCharacter(encodeCharacter(committed), { allowInternalClanRecord: true }).clanLanguageSelections).toEqual(committed.clanLanguageSelections)
   })
 })
