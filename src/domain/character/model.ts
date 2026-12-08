@@ -4,7 +4,7 @@ import type { ConditionalPackageDraftState } from '../lifeModules/model'
 import type { ClanBirthOriginState, ClanCasteState, ClanCareerContext, ClanFieldAptitudeState, ClanIdentityState } from './clanIdentity'
 import type { ClanSubAffiliationDraftState } from './clanSubAffiliation'
 import type { ClanPackageHistoryRecord } from './clanPackageHistory'
-import type { ClanSubAffiliationId } from './clanIdentity'
+import type { ClanSubAffiliationId, ClanWarriorIdentity } from './clanIdentity'
 import type { ClanEligibilityResult } from './clanEligibility'
 
 export type CreationMethod = 'archetype' | 'point-buy' | 'life-modules'
@@ -700,6 +700,8 @@ export interface CharacterDefinition {
   /** Added in Alpha Slice 165-B2; internal eligibility result only. */
   clanEligibility?: ClanEligibilityResult
   clanCaste?: ClanCasteState
+  /** Internal Stage 0 identity for the source-shared Aerospace/ProtoMech row or Warrior Other. */
+  clanWarriorIdentity?: ClanWarriorIdentity
   clanBirthOrigin?: ClanBirthOriginState
   clanCareerContext?: ClanCareerContext
   clanFieldAptitude?: ClanFieldAptitudeState

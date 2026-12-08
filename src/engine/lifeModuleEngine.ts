@@ -125,6 +125,7 @@ export type LifeModuleTransactionOperation = {
   awardId: string
   packageId: ClanAffiliationPackageId | ClanCastePackageId
   choices?: Record<string, string>
+  warriorIdentity?: 'aerospace-warrior' | 'protomech-warrior' | 'warrior-other'
 } | {
   kind: 'grant-homeworld-clan-package'
   clanId: HomeworldClanId
@@ -473,9 +474,17 @@ function applyClanPackage(character: CharacterDefinition, operation: Extract<Lif
       const displayName = `${family.slice('skill.'.length).replace(/^./, (c) => c.toUpperCase())}/${subject}`
       award({ type: 'skill', address: { skillId: family, parameter: { kind: 'subskill', value: subject } }, displayName }, xp)
     }
-  } else if (operation.packageId === 'elemental' || operation.packageId === 'elemental-advanced' || operation.packageId === 'aerospace-naval') {
+  } else if (operation.packageId === 'elemental' || operation.packageId === 'elemental-advanced' || operation.packageId === 'aerospace-naval' || operation.packageId === 'aerospace-protomech' || operation.packageId === 'warrior-other') {
     if (next.clanCaste?.id !== 'warrior') throw new Error(`${operation.packageId} requires the Warrior caste.`)
-    if (operation.packageId === 'elemental' || operation.packageId === 'elemental-advanced') {
+    if (operation.packageId === 'aerospace-protomech') {
+      const identity = operation.warriorIdentity
+      if (identity !== 'aerospace-warrior' && identity !== 'protomech-warrior') throw new Error('Aerospace or ProtoMech requires an explicit Warrior identity.')
+      if (next.phenotypeId !== 'phenotype.aerospace') throw new Error('Aerospace or ProtoMech requires the Aerospace Phenotype.')
+      if (identity === 'protomech-warrior') throw new Error('ProtoMech Warrior remains gated by the unresolved Glass Jaw and Trueborn Sibko conflict.')
+      next.clanWarriorIdentity = identity
+    } else if (operation.packageId === 'warrior-other') {
+      next.clanWarriorIdentity = 'warrior-other'
+    } else if (operation.packageId === 'elemental' || operation.packageId === 'elemental-advanced') {
       if (next.phenotypeId !== 'phenotype.elemental') throw new Error(`${operation.packageId} requires the Elemental Phenotype.`)
     } else if (next.phenotypeId !== 'phenotype.aerospace') {
       throw new Error('Aerospace-Naval requires the Aerospace Phenotype.')
@@ -494,6 +503,14 @@ function applyClanPackage(character: CharacterDefinition, operation: Extract<Lif
       'aerospace-naval': [
         [{ type: 'attribute', attributeId: 'BOD' }, -50], [{ type: 'attribute', attributeId: 'STR' }, -50], [{ type: 'attribute', attributeId: 'DEX' }, 125], [{ type: 'attribute', attributeId: 'RFL' }, 125], [{ type: 'attribute', attributeId: 'INT' }, 50], [{ type: 'attribute', attributeId: 'CHA' }, -25], [{ type: 'attribute', attributeId: 'EDG' }, -100],
         [{ type: 'trait', traitId: 'trait.compulsion', displayName: 'Compulsion/Arrogance', parameters: { compulsion: 'Arrogance' } }, -100], [{ type: 'trait', traitId: 'trait.patient', displayName: 'Patient' }, 75], [{ type: 'trait', traitId: 'trait.reputation', displayName: 'Reputation' }, 75],
+      ],
+      'aerospace-protomech': [
+        [{ type: 'attribute', attributeId: 'BOD' }, -50], [{ type: 'attribute', attributeId: 'STR' }, -50], [{ type: 'attribute', attributeId: 'DEX' }, 150], [{ type: 'attribute', attributeId: 'RFL' }, 150], [{ type: 'attribute', attributeId: 'CHA' }, -25], [{ type: 'attribute', attributeId: 'EDG' }, -25],
+        [{ type: 'trait', traitId: 'trait.fit', displayName: 'Fit' }, 25], [{ type: 'trait', traitId: 'trait.impatient', displayName: 'Impatient' }, -50],
+      ],
+      'warrior-other': [
+        [{ type: 'attribute', attributeId: 'BOD' }, 75], [{ type: 'attribute', attributeId: 'STR' }, 50], [{ type: 'attribute', attributeId: 'DEX' }, 50], [{ type: 'attribute', attributeId: 'RFL' }, 50], [{ type: 'attribute', attributeId: 'CHA' }, -25],
+        [{ type: 'trait', traitId: 'trait.reputation', displayName: 'Reputation' }, -75],
       ],
     }
     for (const [destination, xp] of awards[operation.packageId]) award(destination, xp)

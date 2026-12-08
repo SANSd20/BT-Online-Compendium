@@ -32,9 +32,9 @@ The caste rows have no separate module XP cost on page 71.
 | MechWarrior | 71 | Implemented | Existing supported Warrior transaction |
 | Elemental | 71 | Implemented and verified | Warrior caste plus Elemental Phenotype; later Clan training remains downstream |
 | Elemental-Advanced | 71 | Implemented and verified | Warrior caste, Elemental Phenotype, and Ghost Bear/Hell's Horses |
-| Aerospace or ProtoMech | 71 | Gated | Phenotype, service-era, ProtoMech mechanics, and Glass Jaw conflict |
+| Aerospace or ProtoMech | 71 | Aerospace implemented; ProtoMech gated | Explicit internal identity separates Aerospace from ProtoMech; Aerospace Phenotype is required; ProtoMech retains the Glass Jaw conflict |
 | Aerospace-Naval | 71 | Implemented and verified | Warrior caste, Snow Raven, and Aerospace Phenotype |
-| Warrior Caste (Other) | 71 | Gated | Source-defined Warrior sub-caste identity not yet modeled |
+| Warrior Caste (Other) | 71 | Implemented and verified | Warrior caste identity with the published fixed awards; no unsupported choices invented |
 
 The page 69 restrictions preserve the entry-era windows, Clan-specific
 exceptions, Steel Viper Trueborn requirement, and Freeborn Phenotype rule.
@@ -46,7 +46,7 @@ state.
 | Concern | Ownership | CL0-D disposition |
 | --- | --- | --- |
 | Caste fixed awards and open choices | Stage 0 | Implemented |
-| Warrior sub-caste award rows | Stage 0, conditional on identity context | MechWarrior, Elemental, Elemental-Advanced, and Aerospace-Naval implemented; remaining rows gated |
+| Warrior sub-caste award rows | Stage 0, conditional on identity context | MechWarrior, Elemental, Elemental-Advanced, Aerospace-Naval, Aerospace, and Warrior Other implemented; ProtoMech remains gated |
 | Phenotype selection and effects | Existing shared character contract; Clan-only eligibility is validated | Implemented and reconciled; dependent sub-caste selection remains gated |
 | Field Aptitude and Clan Skill Fields | Clan progression / later training | Deferred; not invented in Stage 0 |
 | Trueborn and Freeborn identity | Clan identity foundation | Preserved; downstream restrictions remain governed |
@@ -80,11 +80,13 @@ their fixed page 71 awards are absent:
 - Elemental and Elemental-Advanced require Phenotype, Clan identity, and
   source-specific training/Clan restrictions.
 - Aerospace-Naval requires Snow Raven identity and Aerospace Phenotype.
-- Aerospace/ProtoMech is one source row in the current catalog; separating
-  ordinary Aerospace from ProtoMech requires a distinct identity contract.
+- Aerospace/ProtoMech remains one published award row, but the internal
+  `aerospace-warrior` and `protomech-warrior` identities require explicit
+  selection so ordinary Aerospace execution does not inherit ProtoMech gates.
 - ProtoMech remains affected by the unresolved Aerospace Glass Jaw versus
   Trueborn Sibko restriction.
-- Warrior Other has no independently modeled source identity contract.
+- Warrior Other is an independently persisted internal identity with only the
+  published page 71 fixed awards.
 
 These are preserved as exact dependencies. No chronology, Field acquisition,
 ProtoMech resolution, or public Clan activation is introduced by CL0-D-R2.
@@ -94,6 +96,9 @@ ProtoMech resolution, or public Clan activation is introduced by CL0-D-R2.
 - Aerospace Phenotype grants Glass Jaw.
 - Trueborn Sibko prohibits Glass Jaw for ProtoMech warriors.
 - No authoritative resolution of that conflict is available.
+- Existing combined saves without an explicit internal Warrior identity remain
+  valid legacy data; new execution requires an explicit identity for the shared
+  Aerospace/ProtoMech row rather than silently choosing one.
 - Public Clan activation remains reserved for CL0-E.
 - Stage 1-4 implementation, chronology, and historical eligibility remain
   outside CL0-D.
@@ -105,6 +110,20 @@ open choices, provenance, atomic failure, and continued gating of dependent
 Warrior sub-castes. The complete established unit, build, and browser checks
 remain required before CL0-D is closed.
 
-**Status: CL0-D-R3 Stage 0 Phenotype and Warrior eligibility integration
-implemented and verified; Aerospace/ProtoMech separation, Warrior Other, and
+## CL0-D-R4 checkpoint
+
+CL0-D-R4 adds the bounded internal identity separation and executes the ordinary
+Aerospace branch of the published shared row. ProtoMech remains atomically gated
+because the Aerospace Phenotype grants Glass Jaw while Trueborn Sibko prohibits
+it for ProtoMech Warriors. Warrior Other executes its printed fixed awards and
+does not invent a choice contract. These changes remain internal; public Clan
+creation is disabled.
+
+Verification covers explicit identity selection, shared-row provenance,
+ProtoMech atomic gating, Warrior Other awards, persistence-compatible model
+fields, and regression behavior. CL0-D-R5 remains the Clan language-selection
+contract and Goliath Scorpion Battle Language; CL0-D-R6 remains integrated caste
+acceptance.
+
+**Status: CL0-D-R4 implemented and locally verified; ProtoMech conflict and
 Clan language selection remain explicitly gated.**

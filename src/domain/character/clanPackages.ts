@@ -82,7 +82,7 @@ export const CLAN_CASTE_PACKAGES: readonly ClanPackageMetadata[] = [
   ['technician', 'Technician Caste', 'DEX +100, INT +20, CHA −50; Patient +100, Reputation −75; Interest/Any +15, Technician/Any +15'],
   ['merchant', 'Merchant Caste', 'BOD −50, INT +25, CHA +75; Gregarious +100, Reputation −75; Appraisal +10, Negotiation +15, Protocol/Any +10, Streetwise/Clan +15'],
   ['laborer', 'Laborer Caste', 'BOD +100, STR +125, DEX +50, RFL +50, INT −50, CHA −50; Reputation −125; Career/Any +15, Interest/Any +10'],
-].map(([id, displayName, fixedAwardSummary]) => ({ id, displayName, moduleCostXp: 0, source: SOURCE_71, support: (['mechwarrior', 'elemental', 'elemental-advanced', 'aerospace-naval', 'scientist', 'technician', 'merchant', 'laborer'] as string[]).includes(id) ? 'supported' as const : 'unsupported' as const, fixedAwardSummary, eligibilitySummary: 'Clan affiliation; caste restrictions and source notes apply', deferredDependencies: DEFERRED }))
+].map(([id, displayName, fixedAwardSummary]) => ({ id, displayName, moduleCostXp: 0, source: SOURCE_71, support: (['mechwarrior', 'elemental', 'elemental-advanced', 'aerospace-naval', 'aerospace-protomech', 'warrior-other', 'scientist', 'technician', 'merchant', 'laborer'] as string[]).includes(id) ? 'supported' as const : 'unsupported' as const, fixedAwardSummary, eligibilitySummary: 'Clan affiliation; caste restrictions and source notes apply', deferredDependencies: DEFERRED }))
 
 export function isClanAffiliationPackageId(value: unknown): value is ClanAffiliationPackageId { return CLAN_AFFILIATION_PACKAGES.some((item) => item.id === value) }
 export function isClanCastePackageId(value: unknown): value is ClanCastePackageId { return CLAN_CASTE_PACKAGES.some((item) => item.id === value) }

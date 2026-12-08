@@ -60,4 +60,33 @@ describe('CL0-D canonical Clan caste awards', () => {
     validateLifeModuleTransaction(aerospaceTxn)
     expect(aerospaceTxn.status).toBe('validated')
   })
+
+  it('executes the source-shared Aerospace row only with an explicit Aerospace identity', () => {
+    const base = fixture(); base.clanCaste = clanCasteState('warrior'); base.phenotypeId = 'phenotype.aerospace'
+    const missing = buildLifeModuleTransaction(base, [{ kind: 'grant-clan-package', awardId: 'stage0.aerospace-protomech', packageId: 'aerospace-protomech' }])
+    expect(missing.status).toBe('failed')
+    const transaction = buildLifeModuleTransaction(base, [{ kind: 'grant-clan-package', awardId: 'stage0.aerospace-protomech', packageId: 'aerospace-protomech', warriorIdentity: 'aerospace-warrior' }])
+    validateLifeModuleTransaction(transaction)
+    const committed = commitLifeModuleTransaction(transaction)
+    expect(committed.clanWarriorIdentity).toBe('aerospace-warrior')
+    expect(committed.attributes.find((entry) => entry.attributeId === 'DEX')?.accumulatedXp).toBe(250)
+    expect(committed.provenance.some((entry) => entry.source?.page === 71)).toBe(true)
+  })
+
+  it('keeps ProtoMech gated without applying the shared Aerospace awards', () => {
+    const base = fixture(); base.clanCaste = clanCasteState('warrior'); base.phenotypeId = 'phenotype.aerospace'
+    const transaction = buildLifeModuleTransaction(base, [{ kind: 'grant-clan-package', awardId: 'stage0.aerospace-protomech', packageId: 'aerospace-protomech', warriorIdentity: 'protomech-warrior' }])
+    expect(transaction.status).toBe('failed')
+    expect(transaction.prospectiveState).toBeNull()
+  })
+
+  it('commits Warrior Other fixed awards and identity atomically', () => {
+    const base = fixture(); base.clanCaste = clanCasteState('warrior')
+    const transaction = buildLifeModuleTransaction(base, [{ kind: 'grant-clan-package', awardId: 'stage0.warrior-other', packageId: 'warrior-other', warriorIdentity: 'warrior-other' }])
+    validateLifeModuleTransaction(transaction)
+    const committed = commitLifeModuleTransaction(transaction)
+    expect(committed.clanWarriorIdentity).toBe('warrior-other')
+    expect(committed.attributes.find((entry) => entry.attributeId === 'BOD')?.accumulatedXp).toBe(175)
+    expect(committed.traits.find((entry) => entry.traitId === 'trait.reputation')?.accumulatedXp).toBe(-75)
+  })
 })
