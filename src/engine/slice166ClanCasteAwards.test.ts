@@ -35,4 +35,29 @@ describe('CL0-D canonical Clan caste awards', () => {
     expect(transaction.status).toBe('failed')
     expect(transaction.prospectiveState).toBeNull()
   })
+
+  it('commits Elemental only for Warrior + Elemental Phenotype', () => {
+    const base = fixture()
+    base.clanCaste = clanCasteState('warrior')
+    base.phenotypeId = 'phenotype.elemental'
+    const transaction = buildLifeModuleTransaction(base, [{ kind: 'grant-clan-package', awardId: 'stage0.elemental', packageId: 'elemental' }])
+    validateLifeModuleTransaction(transaction)
+    const committed = commitLifeModuleTransaction(transaction)
+    expect(committed.attributes.find((entry) => entry.attributeId === 'BOD')?.accumulatedXp).toBe(225)
+    expect(committed.skills.some((entry) => entry.address.skillId === 'skill.martial-arts')).toBe(true)
+  })
+
+  it('enforces Elemental-Advanced and Aerospace-Naval Clan restrictions atomically', () => {
+    const advanced = fixture(); advanced.clanCaste = clanCasteState('warrior'); advanced.phenotypeId = 'phenotype.elemental'; advanced.clanSubAffiliationId = 'ghost-bear'
+    const advancedTxn = buildLifeModuleTransaction(advanced, [{ kind: 'grant-clan-package', awardId: 'stage0.elemental-advanced', packageId: 'elemental-advanced' }])
+    validateLifeModuleTransaction(advancedTxn)
+    expect(advancedTxn.status).toBe('validated')
+    const invalidAdvanced = fixture(); invalidAdvanced.clanCaste = clanCasteState('warrior'); invalidAdvanced.phenotypeId = 'phenotype.elemental'; invalidAdvanced.clanSubAffiliationId = 'snow-raven'
+    const invalidTxn = buildLifeModuleTransaction(invalidAdvanced, [{ kind: 'grant-clan-package', awardId: 'stage0.elemental-advanced', packageId: 'elemental-advanced' }])
+    expect(invalidTxn.status).toBe('failed')
+    const aerospace = fixture(); aerospace.clanCaste = clanCasteState('warrior'); aerospace.phenotypeId = 'phenotype.aerospace'; aerospace.clanSubAffiliationId = 'snow-raven'
+    const aerospaceTxn = buildLifeModuleTransaction(aerospace, [{ kind: 'grant-clan-package', awardId: 'stage0.aerospace-naval', packageId: 'aerospace-naval' }])
+    validateLifeModuleTransaction(aerospaceTxn)
+    expect(aerospaceTxn.status).toBe('validated')
+  })
 })

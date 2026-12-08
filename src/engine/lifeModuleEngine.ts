@@ -473,6 +473,30 @@ function applyClanPackage(character: CharacterDefinition, operation: Extract<Lif
       const displayName = `${family.slice('skill.'.length).replace(/^./, (c) => c.toUpperCase())}/${subject}`
       award({ type: 'skill', address: { skillId: family, parameter: { kind: 'subskill', value: subject } }, displayName }, xp)
     }
+  } else if (operation.packageId === 'elemental' || operation.packageId === 'elemental-advanced' || operation.packageId === 'aerospace-naval') {
+    if (next.clanCaste?.id !== 'warrior') throw new Error(`${operation.packageId} requires the Warrior caste.`)
+    if (operation.packageId === 'elemental' || operation.packageId === 'elemental-advanced') {
+      if (next.phenotypeId !== 'phenotype.elemental') throw new Error(`${operation.packageId} requires the Elemental Phenotype.`)
+    } else if (next.phenotypeId !== 'phenotype.aerospace') {
+      throw new Error('Aerospace-Naval requires the Aerospace Phenotype.')
+    }
+    if (operation.packageId === 'elemental-advanced' && !['ghost-bear', 'hells-horses'].includes(next.clanSubAffiliationId ?? '')) throw new Error('Elemental-Advanced is restricted to Ghost Bear or Hell\'s Horses.')
+    if (operation.packageId === 'aerospace-naval' && next.clanSubAffiliationId !== 'snow-raven') throw new Error('Aerospace-Naval is restricted to Snow Raven.')
+    const awards: Record<string, readonly [LifeModuleDestination, number][]> = {
+      elemental: [
+        [{ type: 'attribute', attributeId: 'BOD' }, 125], [{ type: 'attribute', attributeId: 'STR' }, 125], [{ type: 'attribute', attributeId: 'DEX' }, -75], [{ type: 'attribute', attributeId: 'CHA' }, -75],
+        [{ type: 'skill', address: { skillId: 'skill.martial-arts' }, displayName: 'Martial Arts' }, 25],
+      ],
+      'elemental-advanced': [
+        [{ type: 'attribute', attributeId: 'BOD' }, 200], [{ type: 'attribute', attributeId: 'STR' }, 175], [{ type: 'attribute', attributeId: 'DEX' }, -100], [{ type: 'attribute', attributeId: 'RFL' }, -75], [{ type: 'attribute', attributeId: 'CHA' }, -100], [{ type: 'attribute', attributeId: 'EDG' }, -100],
+        [{ type: 'trait', traitId: 'trait.patient', displayName: 'Patient' }, 25], [{ type: 'trait', traitId: 'trait.reputation', displayName: 'Reputation' }, 100],
+      ],
+      'aerospace-naval': [
+        [{ type: 'attribute', attributeId: 'BOD' }, -50], [{ type: 'attribute', attributeId: 'STR' }, -50], [{ type: 'attribute', attributeId: 'DEX' }, 125], [{ type: 'attribute', attributeId: 'RFL' }, 125], [{ type: 'attribute', attributeId: 'INT' }, 50], [{ type: 'attribute', attributeId: 'CHA' }, -25], [{ type: 'attribute', attributeId: 'EDG' }, -100],
+        [{ type: 'trait', traitId: 'trait.compulsion', displayName: 'Compulsion/Arrogance', parameters: { compulsion: 'Arrogance' } }, -100], [{ type: 'trait', traitId: 'trait.patient', displayName: 'Patient' }, 75], [{ type: 'trait', traitId: 'trait.reputation', displayName: 'Reputation' }, 75],
+      ],
+    }
+    for (const [destination, xp] of awards[operation.packageId]) award(destination, xp)
   } else {
     throw new Error(`Caste package awards require a source-defined concrete choice bundle: ${operation.packageId}`)
   }
