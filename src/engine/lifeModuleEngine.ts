@@ -60,6 +60,7 @@ import { clanWarriorStage3Bypass, evaluateClanStage4Eligibility, CLAN_STAGE4_ELI
 import { CLAN_AFFILIATION_CONTEXTS } from '../domain/lifeModules/affiliations'
 import { attributeLegality } from '../domain/character/attributeLegality'
 import { clanCasteState, clanIdentityState, isHomeworldClanId, isInvadingClanId, type ClanCasteId, type ClanWarriorIdentity, type HomeworldClanId, type InvadingClanId } from '../domain/character/clanIdentity'
+import { evaluateClanStage0Eligibility } from '../domain/character/clanStage0Eligibility'
 import { HOMEWORLD_CLAN_PACKAGES } from '../domain/character/clanPackages'
 import { resolveClanDestination } from '../domain/character/clanDestinations'
 import { evaluateDurationEligibility } from '../domain/character/chronology'
@@ -880,6 +881,8 @@ export function buildLifeModuleTransaction(
 
 /** Builds the complete internal Clan Stage 0 request without exposing it in the UI. */
 export function buildClanStage0Transaction(character: CharacterDefinition, request: ClanStage0Request): LifeModuleTransaction {
+  const eligibility = evaluateClanStage0Eligibility(request)
+  if (eligibility.status !== 'eligible' && eligibility.status !== 'mechanically-unsupported') throw new Error(`Clan Stage 0 request is ${eligibility.status}: ${eligibility.reasons.join('; ')}`)
   if (request.category === 'homeworld-clan' && !isHomeworldClanId(request.clanId)) throw new Error('Homeworld Clan requests require a canonical Homeworld Clan identity.')
   if (request.category === 'invading-clan' && !isInvadingClanId(request.clanId)) throw new Error('Invading Clan requests require a canonical Invading Clan identity.')
   if (character.clanAffiliationPackageId || character.clanSubAffiliationId || character.clanPackageHistory?.length) throw new Error('A Clan Stage 0 package is already committed.')
