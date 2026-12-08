@@ -433,6 +433,46 @@ function applyClanPackage(character: CharacterDefinition, operation: Extract<Lif
     award({ type: 'attribute', attributeId: 'EDG' }, -50)
     award({ type: 'trait', traitId: 'trait.fit', displayName: 'Fit' }, 25)
     award({ type: 'trait', traitId: 'trait.impatient', displayName: 'Impatient' }, -50)
+  } else if (operation.packageId === 'scientist' || operation.packageId === 'technician' || operation.packageId === 'merchant' || operation.packageId === 'laborer') {
+    const choices = operation.choices ?? {}
+    const selected = (id: string): string => {
+      const value = choices[id]?.trim()
+      if (!value) throw new Error(`Required Clan caste choice is unresolved: ${id}`)
+      return value
+    }
+    const casteAwards: Record<string, readonly [LifeModuleDestination, number][]> = {
+      scientist: [
+        [{ type: 'attribute', attributeId: 'STR' }, -50], [{ type: 'attribute', attributeId: 'INT' }, 100],
+        [{ type: 'trait', traitId: 'trait.compulsion', displayName: 'Compulsion/Arrogance', parameters: { compulsion: 'Arrogance' } }, -25],
+        [{ type: 'trait', traitId: 'trait.patient', displayName: 'Patient' }, 100], [{ type: 'trait', traitId: 'trait.reputation', displayName: 'Reputation' }, -25],
+      ],
+      technician: [
+        [{ type: 'attribute', attributeId: 'DEX' }, 100], [{ type: 'attribute', attributeId: 'INT' }, 20], [{ type: 'attribute', attributeId: 'CHA' }, -50],
+        [{ type: 'trait', traitId: 'trait.patient', displayName: 'Patient' }, 100], [{ type: 'trait', traitId: 'trait.reputation', displayName: 'Reputation' }, -75],
+      ],
+      merchant: [
+        [{ type: 'attribute', attributeId: 'BOD' }, -50], [{ type: 'attribute', attributeId: 'INT' }, 25], [{ type: 'attribute', attributeId: 'CHA' }, 75],
+        [{ type: 'trait', traitId: 'trait.gregarious', displayName: 'Gregarious' }, 100], [{ type: 'trait', traitId: 'trait.reputation', displayName: 'Reputation' }, -75],
+        [{ type: 'skill', address: { skillId: 'skill.appraisal' }, displayName: 'Appraisal' }, 10], [{ type: 'skill', address: { skillId: 'skill.negotiation' }, displayName: 'Negotiation' }, 15], [{ type: 'skill', address: { skillId: 'skill.streetwise', parameter: { kind: 'subskill', value: 'Clan' } }, displayName: 'Streetwise/Clan' }, 15],
+      ],
+      laborer: [
+        [{ type: 'attribute', attributeId: 'BOD' }, 100], [{ type: 'attribute', attributeId: 'STR' }, 125], [{ type: 'attribute', attributeId: 'DEX' }, 50], [{ type: 'attribute', attributeId: 'RFL' }, 50], [{ type: 'attribute', attributeId: 'INT' }, -50], [{ type: 'attribute', attributeId: 'CHA' }, -50],
+        [{ type: 'trait', traitId: 'trait.reputation', displayName: 'Reputation' }, -125],
+      ],
+    }
+    for (const [destination, xp] of casteAwards[operation.packageId]) award(destination, xp)
+    const openChoices: Record<string, [string, number][]> = {
+      scientist: [['scientist.interest', 10], ['scientist.science', 15]],
+      technician: [['technician.interest', 15], ['technician.technician', 15]],
+      merchant: [['merchant.protocol', 10]],
+      laborer: [['laborer.career', 15], ['laborer.interest', 10]],
+    }
+    for (const [id, xp] of openChoices[operation.packageId]) {
+      const subject = selected(id)
+      const family = id.endsWith('science') ? 'skill.science' : id.endsWith('technician') ? 'skill.technician' : id.endsWith('career') ? 'skill.career' : id.endsWith('protocol') ? 'skill.protocol' : 'skill.interest'
+      const displayName = `${family.slice('skill.'.length).replace(/^./, (c) => c.toUpperCase())}/${subject}`
+      award({ type: 'skill', address: { skillId: family, parameter: { kind: 'subskill', value: subject } }, displayName }, xp)
+    }
   } else {
     throw new Error(`Caste package awards require a source-defined concrete choice bundle: ${operation.packageId}`)
   }

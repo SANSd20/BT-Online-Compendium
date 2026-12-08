@@ -10,7 +10,9 @@ describe('Slice 119 Clan package catalog', () => {
     expect(CLAN_CASTE_PACKAGES).toHaveLength(10)
     expect(CLAN_CASTE_PACKAGES.find((item) => item.id === 'elemental-advanced')?.fixedAwardSummary).toContain('BOD +200')
     expect(CLAN_CASTE_PACKAGES.find((item) => item.id === 'merchant')?.fixedAwardSummary).toContain('Streetwise/Clan +15')
-    expect(CLAN_CASTE_PACKAGES.every((item) => item.source.page === 71 && item.support === 'unsupported')).toBe(true)
+    expect(CLAN_CASTE_PACKAGES.every((item) => item.source.page === 71)).toBe(true)
+    expect(CLAN_CASTE_PACKAGES.filter((item) => item.support === 'supported').map((item) => item.id)).toEqual(['mechwarrior', 'scientist', 'technician', 'merchant', 'laborer'])
+    expect(CLAN_CASTE_PACKAGES.filter((item) => item.support === 'unsupported').map((item) => item.id)).toEqual(['elemental', 'elemental-advanced', 'aerospace-protomech', 'aerospace-naval', 'warrior-other'])
   })
   it('guards package identifiers', () => {
     expect(isClanAffiliationPackageId('homeworld-clan')).toBe(true)
