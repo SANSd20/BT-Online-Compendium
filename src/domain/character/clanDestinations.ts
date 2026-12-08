@@ -9,12 +9,13 @@ const skill = (canonicalId: string, subject?: string): ClanDestinationResolution
 const trait = (canonicalId: string, subject?: string): ClanDestinationResolution => ({ status: 'SUPPORTED_CONCRETE', family: 'trait', canonicalId, ...(subject ? { subject } : {}), source: SOURCE })
 
 const FIXED_SKILLS: Readonly<Record<string, ClanDestinationResolution>> = {
-  'Interest/Clan History': skill('skill.interest', 'Clan History'), 'Interest/Clan Remembrance': skill('skill.interest', 'Clan Remembrance'), 'Interest/Star League History': skill('skill.interest', 'Star League History'),
-  'Martial Arts': skill('skill.martial-arts'), 'Small Arms': skill('skill.small-arms'), Negotiation: skill('skill.negotiation'), Leadership: skill('skill.leadership'), Perception: skill('skill.perception'), Swimming: skill('skill.swimming'),
+  'Interest/Clan History': skill('skill.interest', 'Clan History'), 'Interest/Clan Remembrance': skill('skill.interest', 'Clan Remembrance'), 'Interest/Star League History': skill('skill.interest', 'Star League History'), 'Interest/Coyote Rituals': skill('skill.interest', 'Coyote Rituals'),
+  'Martial Arts': skill('skill.martial-arts'), 'Melee Weapons': skill('skill.melee-weapons'), 'Small Arms': skill('skill.small-arms'), Negotiation: skill('skill.negotiation'), Leadership: skill('skill.leadership'), Perception: skill('skill.perception'), Swimming: skill('skill.swimming'),
   'Protocol/Clan': skill('skill.protocol', 'Clan'), 'Protocol/Blood Spirit': skill('skill.protocol', 'Blood Spirit'), 'Protocol/Cloud Cobra': skill('skill.protocol', 'Cloud Cobra'), 'Protocol/Coyote': skill('skill.protocol', 'Coyote'), 'Protocol/Fire Mandrill': skill('skill.protocol', 'Fire Mandrill'), 'Protocol/Kindraa': skill('skill.protocol', 'Kindraa'), 'Protocol/Goliath Scorpion': skill('skill.protocol', 'Goliath Scorpion'), 'Protocol/Ice Hellion': skill('skill.protocol', 'Ice Hellion'), 'Protocol/Star Adder': skill('skill.protocol', 'Star Adder'), 'Protocol/Steel Viper': skill('skill.protocol', 'Steel Viper'),
 }
 
 const FIXED_TRAITS: Readonly<Record<string, ClanDestinationResolution>> = {
+  'Compulsion/Hate Jade Falcons': trait('trait.compulsion', 'Hate Jade Falcons'), 'Compulsion/Hate Snow Ravens': trait('trait.compulsion', 'Hate Snow Ravens'),
   'Combat Sense': trait('trait.combat-sense'), Fit: trait('trait.fit'), Patient: trait('trait.patient'), Impatient: trait('trait.impatient'), Introvert: trait('trait.introvert'), Reputation: trait('trait.reputation'), Equipped: trait('trait.equipped'), Connections: trait('trait.connections'),
   'Compulsion/Blood Spirit Fanaticism': trait('trait.compulsion', 'Blood Spirit Fanaticism'), 'Compulsion/Hate Star Adder': trait('trait.compulsion', 'Hate Star Adder'), 'Compulsion/Religious Faith': trait('trait.compulsion', 'Religious Faith'), 'Compulsion/Necrosia Addiction': trait('trait.compulsion', 'Necrosia Addiction'), 'Compulsion/Nostalgic': trait('trait.compulsion', 'Nostalgic'), 'Compulsion/Clan Honor': trait('trait.compulsion', 'Clan Honor'), 'Compulsion/Fire Mandrill Fanaticism': trait('trait.compulsion', 'Fire Mandrill Fanaticism'), 'Compulsion/Kindraa Fanaticism': trait('trait.compulsion', 'Kindraa Fanaticism'), 'Compulsion/Adder Arrogance': trait('trait.compulsion', 'Adder Arrogance'), 'Compulsion/Burrock Forever!': trait('trait.compulsion', 'Burrock Forever!'), 'Fast Learner': trait('trait.fast-learner'), 'Sixth Sense': trait('trait.sixth-sense'), 'Custom Vehicle': trait('trait.custom-vehicle'), 'Vehicle Level': trait('trait.vehicle-level'), 'Enemy/Rival Kindraa': trait('trait.enemy', 'Rival Kindraa'),
 }
@@ -28,7 +29,11 @@ export function resolveClanDestination(destination: string): ClanDestinationReso
   if (['BOD', 'STR', 'DEX', 'RFL', 'INT', 'WIL', 'CHA', 'EDG'].includes(destination)) return { status: 'SUPPORTED_CONCRETE', family: 'domain', canonicalId: `attribute.${destination}`, reason: 'Concrete Attribute destination.', source: SOURCE }
   if (FIXED_SKILLS[destination]) return FIXED_SKILLS[destination]
   if (destination === 'Survival/Arctic') return skill('skill.survival', 'Arctic')
-  if (destination === 'Exceptional Attribute/WIL') return trait('trait.exceptional-attribute', 'WIL')
+  if (destination.startsWith('Interest/Theology/') && destination !== 'Interest/Theology/Any') return skill('skill.interest', destination.slice('Interest/Theology/'.length))
+  if (destination.startsWith('Exceptional Attribute/')) {
+    const attribute = destination.slice('Exceptional Attribute/'.length)
+    if (['STR', 'BOD', 'DEX', 'RFL', 'INT', 'WIL', 'CHA', 'EDG'].includes(attribute)) return trait('trait.exceptional-attribute', attribute)
+  }
   if (FIXED_TRAITS[destination]) return FIXED_TRAITS[destination]
   if (destination.startsWith('Language/Secondary/')) {
     const language = destination.slice('Language/Secondary/'.length)

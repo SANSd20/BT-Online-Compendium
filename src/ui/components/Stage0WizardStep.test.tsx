@@ -84,6 +84,18 @@ describe('merged Stage 0 wizard step', () => {
     expect(markup).toContain('id="stage0-order-wob" type="radio" disabled=""')
   })
 
+  it('removes the obsolete future-release notice from the unchecked order surface', () => {
+    const markup = renderToStaticMarkup(<Stage0WizardStep phase="stage-0-affiliation" affiliationContext={CAPELLAN_COMMONALITY_ID} subAffiliation="no" affiliationLanguage="Mandarin Chinese" secondaryLanguage="Russian" {...davionChoices} {...orderChoices} {...handlers} />)
+    expect(markup).not.toContain('will be available in a future release')
+  })
+
+  it('renders ComStar as the default checked order selection', () => {
+    const markup = renderToStaticMarkup(<Stage0WizardStep phase="stage-0-affiliation" affiliationContext={CAPELLAN_COMMONALITY_ID} subAffiliation="no" affiliationLanguage="Mandarin Chinese" secondaryLanguage="Russian" {...davionChoices} {...orderChoices} orderSelectorOpen orderAffiliation="comstar" {...handlers} />)
+    expect(markup).toContain('id="stage0-order-comstar" type="radio"')
+    expect(markup).toContain('name="stage0-order" checked="" value="comstar"')
+    expect(markup).not.toContain('ComStar and Word of Blake character creation will be available in a future release.')
+  })
+
   it('opens order controls through a requested open state', () => {
     const markup = renderToStaticMarkup(<Stage0WizardStep phase="stage-0-affiliation" affiliationContext={CAPELLAN_COMMONALITY_ID} subAffiliation="no" affiliationLanguage="Mandarin Chinese" secondaryLanguage="Russian" {...davionChoices} {...orderChoices} orderSelectorOpen {...handlers} />)
     expect(markup).toContain('id="stage0-order-enabled" type="checkbox" checked=""')

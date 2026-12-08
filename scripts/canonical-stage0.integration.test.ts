@@ -17,6 +17,28 @@ async function startServer(root: string) {
 }
 
 describe('canonical Stage 0 browser pilot', () => {
+  it('keeps Welcome Cancel neutral and Next primary without moving focus to Cancel', async () => {
+    const server = await startServer(fileURLToPath(new URL('..', import.meta.url)))
+    const browser = await chromium.launch({ headless: true, ...(browserExecutablePath ? { executablePath: browserExecutablePath } : {}) })
+    try {
+      const page = await browser.newPage()
+      await page.goto(`${server.url}/#/`, { waitUntil: 'domcontentloaded' })
+      await page.getByRole('link', { name: 'Start Life Modules' }).click()
+      const cancel = page.locator('.welcome-cancel')
+      const next = page.locator('.welcome-next')
+      expect(await cancel.getAttribute('class')).toContain('secondary')
+      expect(await next.getAttribute('class')).not.toContain('secondary')
+      expect(await page.evaluate(() => document.activeElement === document.querySelector('.welcome-cancel'))).toBe(false)
+      const colors = await page.evaluate(() => {
+        const cancelStyle = getComputedStyle(document.querySelector('.welcome-cancel')!)
+        const nextStyle = getComputedStyle(document.querySelector('.welcome-next')!)
+        return { cancelColor: cancelStyle.color, cancelBorder: cancelStyle.borderTopColor, nextBackground: nextStyle.backgroundColor }
+      })
+      expect(colors.cancelColor).toBe('rgb(232, 237, 242)')
+      expect(colors.nextBackground).toBe('rgb(245, 185, 66)')
+    } finally { await browser.close(); await server.close() }
+  }, 120000)
+
   it('loads both families, resolves Other FWL Worlds, switches context, and commits Stage 0', async () => {
     const scratch = await mkdtemp(join(tmpdir(), 'atow-canonical-stage0-'))
     const server = await startServer(fileURLToPath(new URL('..', import.meta.url)))

@@ -128,6 +128,7 @@ export type LifeModuleTransactionOperation = {
 } | {
   kind: 'grant-homeworld-clan-package'
   clanId: HomeworldClanId
+  choices?: Record<string, string>
 } | {
   kind: 'grant-trueborn-creche'
   choices: ResolvedLifeModuleDestination[]
@@ -450,15 +451,44 @@ function applyClanPackage(character: CharacterDefinition, operation: Extract<Lif
 function applyHomeworldClanPackage(character: CharacterDefinition, operation: Extract<LifeModuleTransactionOperation, { kind: 'grant-homeworld-clan-package' }>): CharacterDefinition {
   const next = structuredClone(character)
   const state = requireLifeModules(next)
-  if (!isHomeworldClanId(operation.clanId) || !['blood-spirit', 'ice-hellion'].includes(operation.clanId)) throw new Error('This bounded transaction supports only the source-complete Blood Spirit and Ice Hellion packages.')
+  if (!isHomeworldClanId(operation.clanId)) throw new Error('Unknown Homeworld Clan package.')
   if (next.clanIdentity?.id !== 'affiliation.clan' || !next.affiliations.some((entry) => entry.affiliationId === 'affiliation.clan')) throw new Error('Specific Clan package requires the canonical Clan affiliation foundation.')
   if (next.clanAffiliationPackageId !== 'homeworld-clan') throw new Error('Specific Clan package requires the committed generic Homeworld Clan package.')
   if (next.clanSubAffiliationId || next.clanPackageHistory?.length) throw new Error('A specific Homeworld Clan package is already committed.')
   const pkg = HOMEWORLD_CLAN_PACKAGES.find((entry) => entry.identity.id === operation.clanId)!
-  if (pkg.choices.length > 0) throw new Error('This candidate has unresolved governed choices and is not transaction-supported.')
+  const choices = operation.choices ?? {}
+  const selected = (id: string): string => {
+    const value = choices[id]?.trim()
+    if (!value) throw new Error(`Required Homeworld Clan choice is unresolved: ${id}`)
+    return value
+  }
+  const resolvedAwards = [...pkg.fixedAwards]
+  for (const choice of pkg.choices) {
+    if (choice.kind === 'attribute-allocation') {
+      const positive = selected(`${choice.id}.positive`).toUpperCase()
+      const negative = selected(`${choice.id}.negative`).toUpperCase()
+      if (!ATTRIBUTE_IDS.includes(positive as (typeof ATTRIBUTE_IDS)[number]) || !ATTRIBUTE_IDS.includes(negative as (typeof ATTRIBUTE_IDS)[number]) || positive === negative) throw new Error('Fire Mandrill Attribute choices must be distinct valid Attributes.')
+      resolvedAwards.push({ id: `${choice.id}.positive`, kind: 'attribute', subject: positive, xp: 75, source: choice.source }, { id: `${choice.id}.negative`, kind: 'attribute', subject: negative, xp: -20, source: choice.source })
+    } else if (choice.kind === 'multi-skill') {
+      const first = selected(`${choice.id}.one`)
+      const second = selected(`${choice.id}.two`)
+      if (first === second) throw new Error(`Distinct Skill choices are required for ${choice.id}.`)
+      resolvedAwards.push({ id: `${choice.id}.one`, kind: 'skill', subject: first, xp: choice.xp, source: choice.source }, { id: `${choice.id}.two`, kind: 'skill', subject: second, xp: choice.xp, source: choice.source })
+    } else {
+      const value = selected(choice.id)
+      if (!choice.allowedSubjects.includes(value) && !choice.allowedSubjects.includes('domain.supported-skills')) throw new Error(`Invalid Homeworld Clan choice for ${choice.id}: ${value}`)
+      resolvedAwards.push({ id: choice.id, kind: choice.kind === 'trait' ? 'trait' : 'skill', subject: value, xp: choice.xp, source: choice.source })
+    }
+  }
+  for (const award of resolvedAwards) {
+    if (award.subject.endsWith('/Any') || award.subject === 'Language/Secondary') {
+      const index = resolvedAwards.indexOf(award)
+      resolvedAwards[index] = { ...award, subject: selected(award.id) }
+    }
+  }
   const provenanceId = makeId(undefined, `clan-sub-affiliation-${operation.clanId}`)
   next.provenance.push({ id: provenanceId, kind: 'published', description: `${pkg.identity.displayName} specific Clan package awards`, source: { ...pkg.identity.source } })
-  for (const award of pkg.fixedAwards) {
+  for (const award of resolvedAwards) {
     const resolved = resolveClanDestination(award.subject)
     if (resolved.status !== 'SUPPORTED_CONCRETE' || !resolved.canonicalId) throw new Error(`Specific Clan package award has an unresolved destination: ${award.subject}`)
     const destination: LifeModuleDestination = award.kind === 'attribute' && resolved.canonicalId.startsWith('attribute.')
@@ -474,13 +504,13 @@ function applyHomeworldClanPackage(character: CharacterDefinition, operation: Ex
                   : { subject: resolved.subject }
               : {},
           }
-        : award.kind === 'skill' && resolved.family === 'skill'
+        : award.kind === 'skill' && (resolved.family === 'skill' || resolved.family === 'language')
           ? { type: 'skill', address: { skillId: resolved.canonicalId, ...(resolved.subject ? { parameter: { kind: 'subskill', value: resolved.subject } } : {}) }, displayName: award.subject }
           : (() => { throw new Error(`Specific Clan package award destination type does not match ${award.kind}: ${award.subject}`) })()
     applyDestinationAward(next, destination, award.xp, provenanceId)
   }
   const packageId = `stage0.clan-sub-affiliation.${operation.clanId}`
-  const history: ClanPackageHistoryRecord = { version: 1, transactionId: makeId(undefined, `txn-${packageId}`), characterId: next.id, clanId: operation.clanId, parentAffiliationId: 'affiliation.clan', packageId, status: 'committed', awards: pkg.fixedAwards.map((award) => ({ id: award.id, type: award.kind === 'attribute' ? 'attribute-xp' : award.kind === 'trait' ? 'trait-xp' : 'skill-xp', destination: award.subject, amount: award.xp, packageId, source: { ...award.source } })), choices: [], source: { ...pkg.identity.source }, committedAt: new Date().toISOString() }
+  const history: ClanPackageHistoryRecord = { version: 1, transactionId: makeId(undefined, `txn-${packageId}`), characterId: next.id, clanId: operation.clanId, parentAffiliationId: 'affiliation.clan', packageId, status: 'committed', awards: resolvedAwards.map((award) => ({ id: award.id, type: award.kind === 'attribute' ? 'attribute-xp' : award.kind === 'trait' ? 'trait-xp' : 'skill-xp', destination: award.subject, amount: award.xp, packageId, source: { ...award.source } })), choices: Object.entries(choices).map(([id, value]) => ({ id, option: value, resolvedDestination: value, awardId: id, packageId, source: { ...pkg.identity.source } })), source: { ...pkg.identity.source }, committedAt: new Date().toISOString() }
   next.clanPackageHistory = [history]
   next.clanSubAffiliationId = operation.clanId
   state.selectedModuleIds.push(packageId)

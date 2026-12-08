@@ -667,7 +667,7 @@ export function LifeModulesScreen({ onSave, initialCharacter = null }: LifeModul
               <option value="">No goal</option>
               {(Object.keys(MASTER_SKILL_FIELD_GOAL_CATEGORY_LABELS) as MasterSkillFieldGoalCategory[]).map((category) => <optgroup key={category} label={MASTER_SKILL_FIELD_GOAL_CATEGORY_LABELS[category]}>{SUPPORTED_MASTER_SKILL_FIELD_GOALS.filter((field) => field.category === category).map((field) => <option key={field.id} value={field.id}>{field.displayName}</option>)}</optgroup>)}
             </select></label>
-            <div className="welcome-navigation"><details className="welcome-help"><summary>Help</summary><p>Identity and appearance fields are descriptive. Starting XP defaults to 5,000; unlocking the field records a nonstandard allotment as GM-adjusted. Next saves one local draft before opening Stage 0.</p></details><div className="row-actions"><a className="button secondary" href="#/">Cancel</a><button className="button" type="submit">Next</button></div></div>
+            <div className="welcome-navigation"><details className="welcome-help"><summary>Help</summary><p>Identity and appearance fields are descriptive. Starting XP defaults to 5,000; unlocking the field records a nonstandard allotment as GM-adjusted. Next saves one local draft before opening Stage 0.</p></details><div className="row-actions"><a className="button secondary welcome-cancel" href="#/">Cancel</a><button className="button welcome-next" type="submit">Next</button></div></div>
           </form>
           </div>
         </section>

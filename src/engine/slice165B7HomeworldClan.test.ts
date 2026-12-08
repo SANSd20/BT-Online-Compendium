@@ -38,11 +38,12 @@ describe('Alpha Slice 165-B7 atomic Homeworld Clan packages', () => {
     expect(duplicate.baseState).toEqual(before)
   })
 
-  it('does not activate the other six Homeworld Clan packages', () => {
+  it('rejects choice-bearing Homeworld packages without approximating their governed choices', () => {
     const transaction = buildLifeModuleTransaction(fixture(), [{ kind: 'grant-homeworld-clan-package', clanId: 'star-adder' }])
     expect(transaction.status).toBe('failed')
     expect(transaction.prospectiveState).toBeNull()
   })
+
 
   it('commits Blood Spirit Exceptional Attribute to the canonical Trait identity and WIL parameter', () => {
     const transaction = buildLifeModuleTransaction(fixture(), [{ kind: 'grant-homeworld-clan-package', clanId: 'blood-spirit' }])
@@ -73,5 +74,31 @@ describe('Alpha Slice 165-B7 atomic Homeworld Clan packages', () => {
     const restored = decodeCharacter(encodeCharacter(committed), { allowInternalClanRecord: true })
     expect(restored.skills.find((entry) => entry.address.skillId === 'skill.survival' && entry.address.parameter?.value === 'Arctic')).toEqual(survival)
     expect(restored.clanPackageHistory).toEqual(committed.clanPackageHistory)
+  })
+
+  it.each([
+    ['coyote', { 'coyote.trait': 'Custom Vehicle', 'coyote.survival': 'Survival/Arctic' }],
+    ['fire-mandrill', { 'fire-mandrill.attributes.positive': 'WIL', 'fire-mandrill.attributes.negative': 'CHA', 'fire-mandrill.trait': 'Combat Sense', 'fire-mandrill.skills.one': 'Leadership', 'fire-mandrill.skills.two': 'Perception', 'fire-mandrill.secondary-language': 'Language/Secondary/Japanese' }],
+    ['star-adder', { 'star-adder.compulsion': 'Compulsion/Adder Arrogance' }],
+    ['steel-viper', { 'steel-viper.survival': 'Survival/Arctic' }],
+  ] as const)('commits source-supported %s choices atomically and round-trips them', (clanId, choices) => {
+    const transaction = buildLifeModuleTransaction(fixture(), [{ kind: 'grant-homeworld-clan-package', clanId, choices }])
+    validateLifeModuleTransaction(transaction)
+    const committed = commitLifeModuleTransaction(transaction)
+    expect(committed.clanSubAffiliationId).toBe(clanId)
+    expect(committed.clanPackageHistory?.[0].choices.length).toBeGreaterThan(0)
+    expect(decodeCharacter(encodeCharacter(committed), { allowInternalClanRecord: true }).clanPackageHistory).toEqual(committed.clanPackageHistory)
+  })
+
+  it.each([
+    ['cloud-cobra', { 'cloud-cobra.theology': 'Interest/Theology/Clan Theology', 'cloud-cobra.other-skill': 'Negotiation' }],
+    ['goliath-scorpion', { 'goliath-scorpion.trait': 'Exceptional Attribute/INT' }],
+  ] as const)('commits %s through its bounded destination contract', (clanId, choices) => {
+    const transaction = buildLifeModuleTransaction(fixture(), [{ kind: 'grant-homeworld-clan-package', clanId, choices }])
+    validateLifeModuleTransaction(transaction)
+    expect(transaction.status).toBe('validated')
+    const committed = commitLifeModuleTransaction(transaction)
+    expect(committed.clanSubAffiliationId).toBe(clanId)
+    expect(decodeCharacter(encodeCharacter(committed), { allowInternalClanRecord: true }).clanPackageHistory).toEqual(committed.clanPackageHistory)
   })
 })

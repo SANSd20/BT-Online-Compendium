@@ -196,12 +196,11 @@ export function Stage0WizardStep(props: Stage0WizardStepProps) {
               </div>
               <div className="stage0-order-region">
                 <fieldset className="stage0-order-fieldset">
-                  <legend><label className="stage0-order-checkbox" htmlFor="stage0-order-enabled"><input id="stage0-order-enabled" type="checkbox" checked={orderSelectorOpen} disabled={!orderSelectionAvailable} onChange={(event) => { props.onOrderSelectorOpenChange?.(event.target.checked); if (!event.target.checked) props.onOrderAffiliationChange('no') }} /> ComStar or WoB</label></legend>
+                  <legend><label className="stage0-order-checkbox" htmlFor="stage0-order-enabled"><input id="stage0-order-enabled" type="checkbox" checked={orderSelectorOpen} disabled={!orderSelectionAvailable} onChange={(event) => { props.onOrderAffiliationChange(event.target.checked ? 'comstar' : 'no'); props.onOrderSelectorOpenChange?.(event.target.checked) }} /> ComStar or WoB</label></legend>
                   <div className={`order-affiliation-choices${orderSelectorOpen ? '' : ' is-disabled'}`}>
                     <label htmlFor="stage0-order-comstar"><input id="stage0-order-comstar" type="radio" name="stage0-order" value="comstar" checked={effectiveOrderAffiliation === 'comstar'} disabled={!orderSelectorOpen} onChange={() => props.onOrderAffiliationChange?.('comstar')} /> ComStar</label>
                     <label htmlFor="stage0-order-wob"><input id="stage0-order-wob" type="radio" name="stage0-order" value="word-of-blake" checked={effectiveOrderAffiliation === 'word-of-blake'} disabled={!orderSelectorOpen} onChange={() => props.onOrderAffiliationChange?.('word-of-blake')} /> Word of Blake</label>
                   </div>
-                  {!orderSelectorOpen && <small>ComStar and Word of Blake character creation will be available in a future release.</small>}
                 </fieldset>
               </div>
             </div>
@@ -325,7 +324,7 @@ export function Stage0WizardStep(props: Stage0WizardStepProps) {
                 </label>
               </div>
                <small>Characters with this affiliation may not possess Extra Income or Property.</small>
-              </> : <p className="stage0-inactive-choice">ComStar and Word of Blake character creation will be available in a future release.</p>}
+              </> : null}
             </div>
             <p id={requirementDescriptionId} className="sr-only">Complete each marked required control before continuing. Disabled controls become available after their prerequisite selection.</p>
             <div className={`stage0-requirements${terranAffiliationReady ? ' ready' : ''}`} role="status">{props.previewFailed ? <p role="alert">The selected Stage 0 choices could not be previewed. Adjust the selections before continuing.</p> : <p>{terranAffiliationReady ? 'Previewing selected Stage 0 choices. Continue to apply them and advance to Stage 1.' : 'Complete each marked required control before continuing.'}</p>}<button className="button" type="button" disabled={!terranAffiliationReady} onClick={props.onApplyAffiliation}>Continue</button></div>

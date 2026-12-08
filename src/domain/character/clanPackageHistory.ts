@@ -74,7 +74,7 @@ export function validateClanPackageHistory(
         const resolved = resolveClanDestination(award.destination)
         if (resolved.status === 'UNSUPPORTED_DESTINATION' || resolved.status === 'SOURCE_AMBIGUITY') issues.push(`${awardPath} has an unsupported destination.`)
       }
-      if (catalog && !catalog.fixedAwards.some((item) => item.id === award.id) && !catalog.choices.some((item) => item.id === award.id)) issues.push(`${awardPath} is not defined by the selected package.`)
+      if (catalog && !catalog.fixedAwards.some((item) => item.id === award.id) && !catalog.choices.some((item) => item.id === award.id || award.id.startsWith(`${item.id}.`))) issues.push(`${awardPath} is not defined by the selected package.`)
       if (award.type === 'conditional' && (!award.condition?.id || typeof award.condition.applies !== 'boolean')) issues.push(`${awardPath} is missing its condition identity.`)
     }
     const choiceIds = new Set<string>()
