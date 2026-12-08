@@ -59,7 +59,7 @@ import { CLAN_AFFILIATION_PACKAGES, CLAN_CASTE_PACKAGES, type ClanAffiliationPac
 import { clanWarriorStage3Bypass, evaluateClanStage4Eligibility, CLAN_STAGE4_ELIGIBILITY_RULES } from '../domain/lifeModules/clanStage4Eligibility'
 import { CLAN_AFFILIATION_CONTEXTS } from '../domain/lifeModules/affiliations'
 import { attributeLegality } from '../domain/character/attributeLegality'
-import { isHomeworldClanId, type HomeworldClanId } from '../domain/character/clanIdentity'
+import { clanCasteState, clanIdentityState, isHomeworldClanId, isInvadingClanId, type ClanCasteId, type ClanWarriorIdentity, type HomeworldClanId, type InvadingClanId } from '../domain/character/clanIdentity'
 import { HOMEWORLD_CLAN_PACKAGES } from '../domain/character/clanPackages'
 import { resolveClanDestination } from '../domain/character/clanDestinations'
 import { evaluateDurationEligibility } from '../domain/character/chronology'
@@ -158,6 +158,15 @@ export interface LifeModuleTransaction {
   prospectiveState: CharacterDefinition | null
   errors: LifeModuleTransactionError[]
   status: 'built' | 'validated' | 'failed' | 'committed'
+}
+
+export interface ClanStage0Request {
+  category: 'invading-clan' | 'homeworld-clan'
+  clanId: HomeworldClanId | InvadingClanId
+  caste: ClanCasteId
+  phenotypeId: 'phenotype.aerospace' | 'phenotype.elemental' | 'phenotype.mechwarrior'
+  warriorIdentity?: ClanWarriorIdentity
+  choices?: Record<string, string>
 }
 
 const SET_AGE_RELATIONS = new Set(['relation.capellan.stage-2-civilian-job-substitution'])
@@ -867,6 +876,40 @@ export function buildLifeModuleTransaction(
     transaction.status = 'failed'
   }
   return transaction
+}
+
+/** Builds the complete internal Clan Stage 0 request without exposing it in the UI. */
+export function buildClanStage0Transaction(character: CharacterDefinition, request: ClanStage0Request): LifeModuleTransaction {
+  if (request.category === 'homeworld-clan' && !isHomeworldClanId(request.clanId)) throw new Error('Homeworld Clan requests require a canonical Homeworld Clan identity.')
+  if (request.category === 'invading-clan' && !isInvadingClanId(request.clanId)) throw new Error('Invading Clan requests require a canonical Invading Clan identity.')
+  if (character.clanAffiliationPackageId || character.clanSubAffiliationId || character.clanPackageHistory?.length) throw new Error('A Clan Stage 0 package is already committed.')
+  if (request.caste === 'warrior' && !request.warriorIdentity) throw new Error('Warrior requests require an explicit Warrior identity.')
+  const prepared = structuredClone(character)
+  prepared.clanIdentity = clanIdentityState()
+  prepared.clanCaste = clanCasteState(request.caste)
+  prepared.phenotypeId = request.phenotypeId
+  if (!prepared.affiliations.some((entry) => entry.affiliationId === 'affiliation.clan')) prepared.affiliations.push({ affiliationId: 'affiliation.clan', role: 'final', provenanceId: 'stage0-clan-foundation' })
+  if (request.category === 'invading-clan') prepared.clanSubAffiliationId = request.clanId
+  const operations: LifeModuleTransactionOperation[] = [{ kind: 'grant-clan-package', awardId: `stage0.${request.category}`, packageId: request.category === 'homeworld-clan' ? 'homeworld-clan' : 'invading-clan' }]
+  if (request.caste !== 'warrior') operations.push({ kind: 'grant-clan-package', awardId: `stage0.${request.caste}`, packageId: request.caste, choices: request.choices })
+  else if (request.warriorIdentity === 'protomech-warrior') operations.push({ kind: 'grant-clan-package', awardId: 'stage0.aerospace-protomech', packageId: 'aerospace-protomech', warriorIdentity: request.warriorIdentity })
+  else if (request.warriorIdentity === 'aerospace-warrior') operations.push({ kind: 'grant-clan-package', awardId: 'stage0.aerospace-warrior', packageId: 'aerospace-protomech', warriorIdentity: request.warriorIdentity })
+  else operations.push({ kind: 'grant-clan-package', awardId: 'stage0.warrior-other', packageId: 'warrior-other', warriorIdentity: request.warriorIdentity })
+  if (request.category === 'homeworld-clan') operations.push({ kind: 'grant-homeworld-clan-package', clanId: request.clanId as HomeworldClanId, choices: request.choices })
+  const transaction = buildLifeModuleTransaction(prepared, operations, { provenanceContext: 'cl0-e1-clan-stage0', sourceContext: 'atow-core-corrected-third' })
+  ;(transaction as { baseState: CharacterDefinition }).baseState = structuredClone(character)
+  return transaction
+}
+
+export function previewClanStage0(character: CharacterDefinition, request: ClanStage0Request): LifeModuleTransaction {
+  const transaction = buildClanStage0Transaction(character, request)
+  return validateLifeModuleTransaction(transaction)
+}
+
+export function applyClanStage0Affiliation(character: CharacterDefinition, request: ClanStage0Request): CharacterDefinition {
+  const transaction = buildClanStage0Transaction(character, request)
+  validateLifeModuleTransaction(transaction)
+  return commitLifeModuleTransaction(transaction)
 }
 
 export function validateLifeModuleTransaction(transaction: LifeModuleTransaction): LifeModuleTransaction {
