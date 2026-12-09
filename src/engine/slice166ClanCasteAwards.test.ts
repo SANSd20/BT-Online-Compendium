@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clanCasteState, clanIdentityState } from '../domain/character/clanIdentity'
+import { clanBirthOriginState, clanCasteState, clanIdentityState } from '../domain/character/clanIdentity'
 import { buildLifeModuleTransaction, commitLifeModuleTransaction, createLifeModuleCharacter, validateLifeModuleTransaction } from './lifeModuleEngine'
 
 describe('CL0-D canonical Clan caste awards', () => {
@@ -7,6 +7,7 @@ describe('CL0-D canonical Clan caste awards', () => {
     const character = createLifeModuleCharacter('Caste fixture')
     character.clanIdentity = clanIdentityState()
     character.clanCaste = clanCasteState('scientist')
+    character.clanBirthOrigin = clanBirthOriginState('trueborn')
     character.affiliations.push({ affiliationId: 'affiliation.clan', role: 'final', provenanceId: 'fixture-clan' })
     return character
   }
@@ -80,8 +81,25 @@ describe('CL0-D canonical Clan caste awards', () => {
     expect(transaction.prospectiveState).toBeNull()
   })
 
+  it('rejects Ghost Bear Aerospace atomically through the direct package operation', () => {
+    const base = fixture()
+    base.clanCaste = clanCasteState('warrior')
+    base.clanSubAffiliationId = 'ghost-bear'
+    base.phenotypeId = 'phenotype.aerospace'
+    const original = structuredClone(base)
+    const transaction = buildLifeModuleTransaction(base, [{
+      kind: 'grant-clan-package', awardId: 'stage0.aerospace-protomech',
+      packageId: 'aerospace-protomech', warriorIdentity: 'aerospace-warrior',
+    }])
+    expect(transaction.status).toBe('failed')
+    expect(transaction.errors.map(({ message }) => message).join(' ')).toContain('Ghost Bear cannot select the Aerospace Phenotype')
+    expect(transaction.prospectiveState).toBeNull()
+    expect(base).toEqual(original)
+  })
+
   it('commits Warrior Other fixed awards and identity atomically', () => {
     const base = fixture(); base.clanCaste = clanCasteState('warrior')
+    base.clanBirthOrigin = clanBirthOriginState('freeborn')
     const transaction = buildLifeModuleTransaction(base, [{ kind: 'grant-clan-package', awardId: 'stage0.warrior-other', packageId: 'warrior-other', warriorIdentity: 'warrior-other' }])
     validateLifeModuleTransaction(transaction)
     const committed = commitLifeModuleTransaction(transaction)

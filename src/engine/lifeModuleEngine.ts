@@ -60,8 +60,9 @@ import { CLAN_AFFILIATION_PACKAGES, CLAN_CASTE_PACKAGES, type ClanAffiliationPac
 import { clanWarriorStage3Bypass, evaluateClanStage4Eligibility, CLAN_STAGE4_ELIGIBILITY_RULES } from '../domain/lifeModules/clanStage4Eligibility'
 import { CLAN_AFFILIATION_CONTEXTS } from '../domain/lifeModules/affiliations'
 import { attributeLegality } from '../domain/character/attributeLegality'
-import { clanCasteState, clanIdentityState, isHomeworldClanId, isInvadingClanId, type ClanCasteId, type ClanWarriorIdentity, type HomeworldClanId, type InvadingClanId } from '../domain/character/clanIdentity'
-import { evaluateClanStage0Eligibility } from '../domain/character/clanStage0Eligibility'
+import { clanBirthOriginState, clanCasteState, clanIdentityState, isClanBirthOrigin, isClanWarriorIdentity, isHomeworldClanId, isInvadingClanId, type HomeworldClanId, type InvadingClanId } from '../domain/character/clanIdentity'
+import { evaluateClanStage0Eligibility, type ClanStage0EligibilityRequest } from '../domain/character/clanStage0Eligibility'
+import { clanWarriorEligibility } from '../domain/character/clanWarriorEligibility'
 import { clanCasteChoices, clanStage0ChoiceOwners, choicesForPackage, resolveClanCasteSubject, resolveHomeworldChoices } from '../domain/character/clanChoiceOwnership'
 import { HOMEWORLD_CLAN_PACKAGES } from '../domain/character/clanPackages'
 import { resolveClanDestination } from '../domain/character/clanDestinations'
@@ -167,14 +168,7 @@ export interface LifeModuleTransaction {
   status: 'built' | 'validated' | 'failed' | 'committed'
 }
 
-export interface ClanStage0Request {
-  category: 'invading-clan' | 'homeworld-clan'
-  clanId: HomeworldClanId | InvadingClanId
-  caste: ClanCasteId
-  phenotypeId: 'phenotype.aerospace' | 'phenotype.elemental' | 'phenotype.mechwarrior'
-  warriorIdentity?: ClanWarriorIdentity
-  choices?: Record<string, string>
-}
+export type ClanStage0Request = ClanStage0EligibilityRequest
 
 const SET_AGE_RELATIONS = new Set(['relation.capellan.stage-2-civilian-job-substitution'])
 const CAPELLAN_AFFILIATION_ID = 'affiliation.capellan-confederation'
@@ -426,6 +420,21 @@ function applyClanPackage(character: CharacterDefinition, operation: Extract<Lif
   const caste = CLAN_CASTE_PACKAGES.find((entry) => entry.id === operation.packageId)
   if (!affiliation && !caste) throw new Error(`Unknown Clan package: ${operation.packageId}`)
   if (caste && !next.clanCaste) throw new Error('Clan caste package requires a canonical caste foundation.')
+  const warriorIdentity = operation.packageId === 'aerospace-protomech' ? operation.warriorIdentity : operation.packageId
+  if (operation.packageId === 'aerospace-protomech' && warriorIdentity !== 'aerospace-warrior' && warriorIdentity !== 'protomech-warrior') {
+    throw new Error('Aerospace or ProtoMech requires an explicit Warrior identity.')
+  }
+  if (caste && next.clanCaste && isClanWarriorIdentity(warriorIdentity)) {
+    if (operation.warriorIdentity !== undefined && operation.warriorIdentity !== warriorIdentity) throw new Error('Warrior identity conflicts with the package.')
+    const result = clanWarriorEligibility({
+      clanId: next.clanSubAffiliationId, caste: next.clanCaste.id, phenotypeId: next.phenotypeId,
+      birthOrigin: next.clanBirthOrigin?.id, warriorIdentity,
+    })
+    const errors = [...result.invalid, ...result.gated]
+    if (result.missingOrigin) errors.push('Explicit Trueborn or Freeborn birth origin is required.')
+    if (errors.length) throw new Error(errors.join(' '))
+    next.clanWarriorIdentity = warriorIdentity
+  }
   const cost = affiliation?.moduleCostXp ?? 0
   if (state.moduleXp.remaining < cost) throw new Error(`Selecting ${operation.packageId} would overspend the Life Module XP pool.`)
   const source = { ...(affiliation ?? caste)!.source }
@@ -488,22 +497,6 @@ function applyClanPackage(character: CharacterDefinition, operation: Extract<Lif
       award({ type: 'skill', address: { skillId: family, parameter: { kind: 'subskill', value: subject } }, displayName }, xp)
     }
   } else if (operation.packageId === 'elemental' || operation.packageId === 'elemental-advanced' || operation.packageId === 'aerospace-naval' || operation.packageId === 'aerospace-protomech' || operation.packageId === 'warrior-other') {
-    if (next.clanCaste?.id !== 'warrior') throw new Error(`${operation.packageId} requires the Warrior caste.`)
-    if (operation.packageId === 'aerospace-protomech') {
-      const identity = operation.warriorIdentity
-      if (identity !== 'aerospace-warrior' && identity !== 'protomech-warrior') throw new Error('Aerospace or ProtoMech requires an explicit Warrior identity.')
-      if (next.phenotypeId !== 'phenotype.aerospace') throw new Error('Aerospace or ProtoMech requires the Aerospace Phenotype.')
-      if (identity === 'protomech-warrior') throw new Error('ProtoMech Warrior remains gated by the unresolved Glass Jaw and Trueborn Sibko conflict.')
-      next.clanWarriorIdentity = identity
-    } else if (operation.packageId === 'warrior-other') {
-      next.clanWarriorIdentity = 'warrior-other'
-    } else if (operation.packageId === 'elemental' || operation.packageId === 'elemental-advanced') {
-      if (next.phenotypeId !== 'phenotype.elemental') throw new Error(`${operation.packageId} requires the Elemental Phenotype.`)
-    } else if (next.phenotypeId !== 'phenotype.aerospace') {
-      throw new Error('Aerospace-Naval requires the Aerospace Phenotype.')
-    }
-    if (operation.packageId === 'elemental-advanced' && !['ghost-bear', 'hells-horses'].includes(next.clanSubAffiliationId ?? '')) throw new Error('Elemental-Advanced is restricted to Ghost Bear or Hell\'s Horses.')
-    if (operation.packageId === 'aerospace-naval' && next.clanSubAffiliationId !== 'snow-raven') throw new Error('Aerospace-Naval is restricted to Snow Raven.')
     const awards: Record<string, readonly [LifeModuleDestination, number][]> = {
       elemental: [
         [{ type: 'attribute', attributeId: 'BOD' }, 125], [{ type: 'attribute', attributeId: 'STR' }, 125], [{ type: 'attribute', attributeId: 'DEX' }, -75], [{ type: 'attribute', attributeId: 'CHA' }, -75],
@@ -585,6 +578,9 @@ function applyHomeworldClanPackage(character: CharacterDefinition, operation: Ex
   const next = structuredClone(character)
   const state = requireLifeModules(next)
   if (!isHomeworldClanId(operation.clanId)) throw new Error('Unknown Homeworld Clan package.')
+  if (operation.clanId === 'steel-viper' && next.clanCaste?.id === 'warrior' && next.clanBirthOrigin?.id !== 'trueborn') {
+    throw new Error('Steel Viper Warrior sub-castes require explicit Trueborn birth origin (p. 69).')
+  }
   if (next.clanIdentity?.id !== 'affiliation.clan' || !next.affiliations.some((entry) => entry.affiliationId === 'affiliation.clan')) throw new Error('Specific Clan package requires the canonical Clan affiliation foundation.')
   if (next.clanAffiliationPackageId !== 'homeworld-clan') throw new Error('Specific Clan package requires the committed generic Homeworld Clan package.')
   if (next.clanSubAffiliationId || next.clanPackageHistory?.length) throw new Error('A specific Homeworld Clan package is already committed.')
@@ -902,16 +898,24 @@ export function buildLifeModuleTransaction(
 /** Builds the complete internal Clan Stage 0 request without exposing it in the UI. */
 export function buildClanStage0Transaction(character: CharacterDefinition, request: ClanStage0Request): LifeModuleTransaction {
   if (character.clanAffiliationPackageId || character.clanSubAffiliationId || character.clanPackageHistory?.length) throw new Error('A Clan Stage 0 package is already committed.')
-  const eligibility = evaluateClanStage0Eligibility(request)
+  const existingOrigin = character.clanBirthOrigin
+  if (existingOrigin && (!isClanBirthOrigin(existingOrigin.id) || existingOrigin.support !== 'unsupported' || existingOrigin.source?.page !== 109)) throw new Error('Established Clan birth origin is malformed.')
+  if (request.birthOrigin !== undefined && !isClanBirthOrigin(request.birthOrigin)) throw new Error('Requested Clan birth origin must be canonical Trueborn or Freeborn.')
+  if (existingOrigin && request.birthOrigin !== undefined && existingOrigin.id !== request.birthOrigin) throw new Error('Requested Clan birth origin conflicts with established character state.')
+  const birthOrigin = request.birthOrigin ?? existingOrigin?.id
+  const eligibility = evaluateClanStage0Eligibility({ ...request, birthOrigin })
   const protoMechGate = eligibility.status === 'mechanically-unsupported' && request.warriorIdentity === 'protomech-warrior'
   if (eligibility.status !== 'eligible' && !protoMechGate) throw new Error(`Clan Stage 0 request is ${eligibility.status}: ${eligibility.reasons.join('; ')}`)
   if (request.category === 'homeworld-clan' && !isHomeworldClanId(request.clanId)) throw new Error('Homeworld Clan requests require a canonical Homeworld Clan identity.')
   if (request.category === 'invading-clan' && !isInvadingClanId(request.clanId)) throw new Error('Invading Clan requests require a canonical Invading Clan identity.')
+  if (request.category === 'invading-clan' && !protoMechGate) throw new Error('The individual Invading Clan package has no unified Stage 0 execution route. R2E is required.')
   if (request.caste === 'warrior' && !request.warriorIdentity) throw new Error('Warrior requests require an explicit Warrior identity.')
+  if (request.warriorIdentity && !['warrior-other', 'aerospace-warrior', 'protomech-warrior'].includes(request.warriorIdentity)) throw new Error('The selected Warrior identity has no unified Stage 0 execution route. R2E is required.')
   const prepared = structuredClone(character)
   prepared.clanIdentity = clanIdentityState()
   prepared.clanCaste = clanCasteState(request.caste)
   prepared.phenotypeId = request.phenotypeId
+  if (birthOrigin && !existingOrigin) prepared.clanBirthOrigin = clanBirthOriginState(birthOrigin)
   if (!prepared.affiliations.some((entry) => entry.affiliationId === 'affiliation.clan')) prepared.affiliations.push({ affiliationId: 'affiliation.clan', role: 'final', provenanceId: 'stage0-clan-foundation' })
   if (request.category === 'invading-clan') prepared.clanSubAffiliationId = request.clanId
   const operations: LifeModuleTransactionOperation[] = [{ kind: 'grant-clan-package', awardId: `stage0.${request.category}`, packageId: request.category === 'homeworld-clan' ? 'homeworld-clan' : 'invading-clan' }]
@@ -919,8 +923,8 @@ export function buildClanStage0Transaction(character: CharacterDefinition, reque
   if (request.caste !== 'warrior') operations.push({ kind: 'grant-clan-package', awardId: `stage0.${request.caste}`, packageId: request.caste, choices: choicesForPackage(owners.caste, request.choices) })
   else if (request.warriorIdentity === 'protomech-warrior') operations.push({ kind: 'grant-clan-package', awardId: 'stage0.aerospace-protomech', packageId: 'aerospace-protomech', warriorIdentity: request.warriorIdentity })
   else if (request.warriorIdentity === 'aerospace-warrior') operations.push({ kind: 'grant-clan-package', awardId: 'stage0.aerospace-warrior', packageId: 'aerospace-protomech', warriorIdentity: request.warriorIdentity })
-  else operations.push({ kind: 'grant-clan-package', awardId: 'stage0.warrior-other', packageId: 'warrior-other', warriorIdentity: request.warriorIdentity })
-  if (request.category === 'homeworld-clan') operations.push({ kind: 'grant-homeworld-clan-package', clanId: request.clanId as HomeworldClanId, choices: choicesForPackage(owners.clan, request.choices) })
+  else operations.push({ kind: 'grant-clan-package', awardId: 'stage0.warrior-other', packageId: 'warrior-other' })
+  if (request.category === 'homeworld-clan' && isHomeworldClanId(request.clanId)) operations.push({ kind: 'grant-homeworld-clan-package', clanId: request.clanId, choices: choicesForPackage(owners.clan, request.choices) })
   const transaction = buildLifeModuleTransaction(prepared, operations, { provenanceContext: 'cl0-e1-clan-stage0', sourceContext: 'atow-core-corrected-third' })
   ;(transaction as { baseState: CharacterDefinition }).baseState = structuredClone(character)
   return transaction

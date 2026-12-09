@@ -29,7 +29,7 @@ describe('Clan Stage 0 package-owned choices', () => {
     ['ghost-bear', ['ghost-bear.art']],
     ['wolf', ['wolf.skills.one', 'wolf.skills.two']],
   ] as const)('discovers and validates the standalone %s contract', (clanId, ids) => {
-    const request = { category: 'invading-clan', clanId, caste: 'warrior', warriorIdentity: 'warrior-other', phenotypeId: 'phenotype.mechwarrior' } as const
+    const request = { category: 'invading-clan', clanId, caste: 'warrior', birthOrigin: 'freeborn', warriorIdentity: 'warrior-other', phenotypeId: 'phenotype.normal-human' } as const
     expect(clanStage0ChoiceOwners(request.category, clanId, request.caste).clan).toEqual(ids)
     expect(evaluateClanStage0Eligibility(request).status).toBe('incomplete')
     expect(evaluateClanStage0Eligibility({ ...request, choices: Object.fromEntries(ids.map((id) => [id, 'Swimming'])) }).status).toBe('invalid')

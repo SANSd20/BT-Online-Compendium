@@ -10,12 +10,18 @@ export interface PhenotypeDefinition {
   fieldAptitude?: { id: string; associatedFieldIds: readonly string[]; tnModifier: -1 }
 }
 
-export const PHENOTYPE_DEFINITIONS: readonly PhenotypeDefinition[] = [
+export const PHENOTYPE_DEFINITIONS = [
   { id: 'phenotype.normal-human', displayName: 'Normal Human', modifiers: {}, maximums: { STR: 8, BOD: 8, DEX: 8, RFL: 8, INT: 8, WIL: 8, CHA: 9, EDG: 9 }, bonusTraitIds: [], clanOnly: false },
   { id: 'phenotype.aerospace', displayName: 'Aerospace', modifiers: { STR: -1, BOD: -1, DEX: 2, RFL: 2 }, maximums: { STR: 7, BOD: 7, DEX: 9, RFL: 9, INT: 9, WIL: 8, CHA: 8, EDG: 8 }, bonusTraitIds: ['trait.g-tolerance', 'trait.glass-jaw', 'trait.field-aptitude.clan-fighter-pilot'], clanOnly: true, fieldAptitude: { id: 'field-aptitude.clan-fighter-pilot', associatedFieldIds: ['field.clan-aerospace-warrior'], tnModifier: -1 } },
   { id: 'phenotype.elemental', displayName: 'Elemental', modifiers: { STR: 2, BOD: 1, DEX: -1 }, maximums: { STR: 9, BOD: 9, DEX: 7, RFL: 8, INT: 8, WIL: 9, CHA: 8, EDG: 8 }, bonusTraitIds: ['trait.toughness', 'trait.field-aptitude.elemental'], clanOnly: true, fieldAptitude: { id: 'field-aptitude.elemental', associatedFieldIds: ['field.clan-elemental'], tnModifier: -1 } },
   { id: 'phenotype.mechwarrior', displayName: 'MechWarrior', modifiers: { DEX: 1, RFL: 1 }, maximums: { STR: 8, BOD: 8, DEX: 9, RFL: 9, INT: 8, WIL: 8, CHA: 9, EDG: 8 }, bonusTraitIds: ['trait.field-aptitude.clan-mechwarrior'], clanOnly: true, fieldAptitude: { id: 'field-aptitude.clan-mechwarrior', associatedFieldIds: ['field.clan-mechwarrior'], tnModifier: -1 } },
-]
+] as const satisfies readonly PhenotypeDefinition[]
+
+export type PhenotypeId = typeof PHENOTYPE_DEFINITIONS[number]['id']
+
+export function isPhenotypeId(value: unknown): value is PhenotypeId {
+  return PHENOTYPE_DEFINITIONS.some(({ id }) => id === value)
+}
 
 export const NORMAL_HUMAN_PHENOTYPE_ID = 'phenotype.normal-human'
 

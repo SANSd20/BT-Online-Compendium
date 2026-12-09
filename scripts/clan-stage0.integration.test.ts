@@ -30,7 +30,7 @@ describe('CL0-E3 isolated Clan selector browser integration', () => {
       await page.getByLabel('Primary caste').selectOption('warrior')
       await page.getByLabel('Warrior sub-caste').selectOption('aerospace-warrior')
       await page.getByLabel('Phenotype').selectOption('phenotype.aerospace')
-      expect(await page.getByRole('status').filter({ hasText: 'eligible' }).count()).toBeGreaterThan(0)
+      expect(await page.getByRole('status').filter({ hasText: 'Explicit Trueborn or Freeborn birth origin is required.' }).count()).toBeGreaterThan(0)
       expect(await page.getByRole('button', { name: 'Continue' }).last().isDisabled()).toBe(true)
       await page.getByLabel('Primary caste').selectOption('scientist')
       expect(await page.getByLabel('Warrior sub-caste').count()).toBe(0)

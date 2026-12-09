@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clanIdentityState, clanCasteState } from '../domain/character/clanIdentity'
+import { clanIdentityState, clanCasteState, clanBirthOriginState } from '../domain/character/clanIdentity'
 import { decodeCharacter, encodeCharacter } from '../persistence/characterCodec'
 import { buildLifeModuleTransaction, commitLifeModuleTransaction, createLifeModuleCharacter, validateLifeModuleTransaction } from './lifeModuleEngine'
 
@@ -82,7 +82,12 @@ describe('Alpha Slice 165-B7 atomic Homeworld Clan packages', () => {
     ['star-adder', { 'star-adder.compulsion': 'Compulsion/Adder Arrogance' }],
     ['steel-viper', { 'steel-viper.survival': 'Survival/Arctic' }],
   ] as const)('commits source-supported %s choices atomically and round-trips them', (clanId, choices) => {
-    const transaction = buildLifeModuleTransaction(fixture(), [{ kind: 'grant-homeworld-clan-package', clanId, choices }])
+    const base = fixture()
+    if (clanId === 'steel-viper') {
+      base.clanBirthOrigin = clanBirthOriginState('trueborn')
+      base.phenotypeId = 'phenotype.mechwarrior'
+    }
+    const transaction = buildLifeModuleTransaction(base, [{ kind: 'grant-homeworld-clan-package', clanId, choices }])
     validateLifeModuleTransaction(transaction)
     const committed = commitLifeModuleTransaction(transaction)
     expect(committed.clanSubAffiliationId).toBe(clanId)
@@ -113,5 +118,18 @@ describe('Alpha Slice 165-B7 atomic Homeworld Clan packages', () => {
     expect(committed.skills.some((entry) => entry.address.skillId === 'skill.language' && entry.address.parameter?.value === 'Goliath Scorpion Battle Language')).toBe(false)
     expect(committed.clanPackageHistory?.[0].choices).toContainEqual(expect.objectContaining({ choiceType: 'language' }))
     expect(decodeCharacter(encodeCharacter(committed), { allowInternalClanRecord: true }).clanLanguageSelections).toEqual(committed.clanLanguageSelections)
+  })
+
+  it.each([undefined, 'freeborn'] as const)('rejects Steel Viper Warrior origin %s atomically', (origin) => {
+    const base = fixture()
+    if (origin) base.clanBirthOrigin = clanBirthOriginState(origin)
+    const original = structuredClone(base)
+    const transaction = buildLifeModuleTransaction(base, [{
+      kind: 'grant-homeworld-clan-package', clanId: 'steel-viper', choices: { 'steel-viper.survival': 'Survival/Arctic' },
+    }])
+    expect(transaction.status).toBe('failed')
+    expect(transaction.errors.map(({ message }) => message).join(' ')).toContain('require explicit Trueborn')
+    expect(transaction.prospectiveState).toBeNull()
+    expect(base).toEqual(original)
   })
 })

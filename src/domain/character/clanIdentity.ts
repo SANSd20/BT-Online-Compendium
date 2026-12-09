@@ -17,7 +17,7 @@ export const HOMEWORLD_CLAN_DISPLAY_NAMES: Readonly<Record<HomeworldClanId, stri
 }
 export const CLAN_CASTE_IDS = ['warrior', 'scientist', 'merchant', 'technician', 'laborer'] as const
 export type ClanCasteId = typeof CLAN_CASTE_IDS[number]
-export const CLAN_WARRIOR_IDENTITY_IDS = ['aerospace-warrior', 'protomech-warrior', 'warrior-other'] as const
+export const CLAN_WARRIOR_IDENTITY_IDS = ['mechwarrior', 'elemental', 'elemental-advanced', 'aerospace-warrior', 'protomech-warrior', 'aerospace-naval', 'warrior-other'] as const
 export type ClanWarriorIdentity = typeof CLAN_WARRIOR_IDENTITY_IDS[number]
 export const CLAN_BIRTH_ORIGINS = ['trueborn', 'freeborn'] as const
 export type ClanBirthOrigin = typeof CLAN_BIRTH_ORIGINS[number]
