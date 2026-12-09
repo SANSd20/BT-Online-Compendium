@@ -18,7 +18,7 @@ function realPathToCreche() {
   character.clanBirthOrigin = clanBirthOriginState('trueborn')
   character.phenotypeId = 'phenotype.mechwarrior'
   character.affiliations.push({ affiliationId: 'affiliation.clan', role: 'final', provenanceId: 'slice155-test' })
-  character = applyUniversalStage0(character, 'stage0.clan.homeworld-clan', 'Mandarin Chinese')
+  character = applyUniversalStage0(character, 'stage0.clan.homeworld-clan')
   const transaction = buildLifeModuleTransaction(character, [
     { kind: 'grant-clan-package', awardId: 'stage0.homeworld-clan', packageId: 'homeworld-clan' },
     { kind: 'grant-clan-package', awardId: 'stage0.mechwarrior', packageId: 'mechwarrior' },

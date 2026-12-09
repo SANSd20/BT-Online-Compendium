@@ -1,0 +1,66 @@
+# CL0-E4 - Required Choices, Languages, Preview and Continue
+
+## Starting checkpoint and CL0-E3 closure
+
+| Evidence | Result |
+| --- | --- |
+| ACC | SANSd20/BT-Online-Compendium main at `f8276c79d23c443d9c7e09701c7568dee67a136e`, tree `86edc0a37b752af855f0ebbe7d350fac7e7a0078`, Public Alpha `0.1.0-alpha.165-b22`. Local and remote main agreed. |
+| ARD | SANSd20/AToW-Reference-Data main at `24e77517bc23725832caf692f075367f5d101898`. Clean locally and matched remote main. |
+| CL0-E3 implementation verification | Accepted evidence includes 759/759 unit, 25/25 focused selector/UI, 2/2 isolated Clan browser, 27/27 full browser regression, exact check, and separate production build. |
+| Deployment | GitHub Actions run [48207220312](https://github.com/SANSd20/BT-Online-Compendium/actions/runs/48207220312) succeeded for the authorized commit, including build and Pages deployment. |
+| Automated live verification | Windows Local Work Chrome failed with `net::ERR_NAME_NOT_RESOLVED` before receiving a response. |
+| Manual live verification | The user confirmed live availability, the favicon, and all six remaining live behavioral checks in ATOW Dev 3. |
+| Formal acceptance | ATOW Dev 3 accepted and closed CL0-E3. |
+
+## Source and contract reconciliation
+
+The source hierarchy is the Corrected Third Printing, applicable Errata v4.0, canonical ARD records, and the accepted CL0-A through CL0-E3 contracts. The source audits for printed pages 69–71 establish package ownership. E1 owns the transaction entry points, E2 owns Stage 0 eligibility and support boundaries, and E3 owns the isolated selector state.
+
+| Owner | Choice inventory and limits found during inspection |
+| --- | --- |
+| Invading parent, p. 69 | English primary and 75 XP. The parent source row and local source extract list no secondary language. The handoff calls for a permitted secondary language, so the governing source or interpretation needs reconciliation. Parent awards are fixed. |
+| Individual Invading Clans, p. 69 | Diamond Shark has an audit/source mismatch for the +10 XP Skill (Technician/Any in the audit, Perception in the source extract). Ghost Bear has Art/Any. Wolf chooses two Skills from Interest/Any, Leadership, Negotiation, Perception, and Strategy. Hell's Horses, Jade Falcon, Nova Cat, and Snow Raven use fixed awards in the audited rows, including Nova Cat's Language/Japanese Skill award. |
+| Homeworld parent, p. 70 | English primary, no default secondary language, 50 XP, and fixed parent awards. |
+| Blood Spirit and Ice Hellion, p. 70 | Fixed package destinations. |
+| Cloud Cobra, p. 70 | Theology subject and another Skill. |
+| Coyote, p. 70 | One package-listed Trait and a Survival subject. |
+| Fire Mandrill, p. 70 | Two distinct Attributes (+75 XP and -20 XP), one listed Trait, two distinct listed Skills, and the Language/Secondary +20 XP destination. The accepted language list is Chinese, French, German, Japanese, Russian, and Spanish. |
+| Goliath Scorpion, p. 70 | One listed Trait, including the parameterized Exceptional Attribute/INT option. Russian or Warrior-only Goliath Scorpion Battle Language is a metadata selection. The existing contract grants no Language Skill XP for that selection. |
+| Star Adder and Steel Viper, p. 70 | Star Adder chooses one listed Compulsion. Steel Viper supplies a Survival subject. |
+| Castes and Warrior rows, p. 71 | Scientist supplies Interest and Science subjects; Technician supplies Interest and Technician subjects; Merchant supplies a Protocol subject; Laborer supplies Career and Interest subjects. The Warrior rows grant fixed awards. Warrior identity and Phenotype are separate selections. |
+| Phenotype and later rules | Preserve canonical definitions and existing applicable effects. Field Aptitude, Clan Fields, later training, service-era chronology, and historical eligibility retain their downstream boundaries. |
+
+## Implementation blockers
+
+- The E1 builder records the Invading Clan identity but schedules no individual Invading Clan package. Wiring Continue to it as-is would allow the transaction to succeed without the individual package's awards and provenance.
+- The engine has standalone operations for additional Warrior packages, but the E1 request and E2 eligibility types use the narrower three-identity boundary. The E1 router has explicit Aerospace and ProtoMech branches and routes the remaining accepted identity to Warrior Other. E1/E2 also omit the E3 Normal Human option from their Phenotype type. The request has no explicit birth-origin or parent-language fields. These are shared transaction and eligibility contract gaps.
+- Homeworld execution resolves fixed awards with open destinations in addition to declared choices. E2's required-choice discovery does not include all of those destinations. The builder also forwards the shared choice map to both caste and Homeworld operations, and Homeworld history records every forwarded entry under its own package. A complete shared choice contract needs to account for discovery, validation, and correct provenance ownership before preview or Continue can treat the request as complete.
+
+CL0-E4 implementation is blocked at source and shared contract reconciliation. Continue remains on the E3 disabled boundary. No E4 controls, preview, or commitment behavior were verified or introduced. CL0-D-EX01 remains gated, ordinary Aerospace retains its independent path, and public Clan creation remains disabled. The preflight and documentation review do not repeat the accepted CL0-E3 verification suites.
+
+## Continuation boundary
+
+Resolve the Invading secondary-language and Diamond Shark source discrepancies, then reconcile the accepted engine and eligibility contracts for individual awards, Warrior and Phenotype routing, parent-language and birth-origin inputs, and package-owned choices. Preview and Continue can then share one validated request and the existing atomic transaction path. E5 retains saved-draft persistence, restoration, navigation, and Final Review.
+
+## R2A source corrections and language ownership
+
+ATOW Dev 3 accepted the read-only CL0-E4-R1 investigation and authorized this bounded correction. The authoritative Corrected Third Printing PDF is ARD source `source.atow-corrected-third-printing` (SHA-256 `32D9B06655D1A0A108CD7F6B6ED9EFDA41A9673671E9ADEB285A02A5B769EF37`). The applicable 17 November 2024 Errata v4.0 is `source.atow-v4-errata` (SHA-256 `998141687F3F71F8347DA46FC4C2A87C9595CF37B75CAFDB0EEBB88301E453EF`). R1 visually checked printed pages 69–71 (PDF pages 71–73). No applicable erratum changes either correction.
+
+- **E4-B01.** Both parents list English primary and no secondary language. The earlier CL0-D-R7 finding of an Invading Clan “Any secondary” is superseded. The existing context metadata was already correct. `applyUniversalStage0` now derives English for either Clan parent when no selection is supplied and rejects explicit alternatives before applying awards. The generic selector remains available for other affiliations.
+- **E4-B02.** The Diamond Shark Skill line in both ACC audits now records Negotiation +20, Perception +10, and Protocol/Diamond Shark +10. All other awards and adjacent rows are intact. The individual Diamond Shark executor remains R2B.
+- **Award ownership.** The existing Universal affiliation-language award still grants +20 XP with p. 62 provenance. For Clan parents it combines with the existing fixed English +20 into one 40 XP Skill entry before optimization. No parent secondary-language or extra Clan language award was added. Nova Cat’s fixed Japanese +5 remains an individual award pending R2B. Fire Mandrill retains its individual +20 secondary-language award. Goliath Scorpion retains Russian or Warrior-only Battle Language as package-owned metadata without Skill XP.
+- **Fixture consequence.** Correcting the existing Clan fixtures from Mandarin Chinese to fixed English changed the downstream optimization of two separate 20 XP Skills into one 40 XP English Skill. The existing optimizer retains 36 XP and returns 4, a 36 XP reduction in the refund compared with the old fixture. The amended finalization fixture still verifies the exact 400 XP DEX/WIL spend and retains the readiness blocker. No optimization or later-stage code changed.
+
+### Approved corrective decisions and sequence
+
+1. Preserve existing internal identity-only records without automatic missing-award backfill. Identify incomplete records and prevent unsafe recommitment in the applicable corrective phase. Repair and migration policy remain deferred.
+2. Consume validated existing birth origin or require a canonical selection where applicable. Do not infer origin from Clan, caste, Phenotype, or campaign year.
+3. Keep unresolved combinations gated while proceeding with unaffected mechanics. These are unresolved cases rather than permanent exceptions.
+4. ARD remains read-only. Existing verified canonical and legacy evidence may be used. New canonical package records require separate authorization.
+5. Use shared package-owned choice descriptors and validated forwarding. Retain the flat request if practical. Reject stale, unknown, conflicting, and foreign inputs, and record only consumed choices.
+
+The sequence is R2A source corrections and language ownership, R2B individual Invading Clan packages, R2C shared choice ownership and validation, R2D Warrior/Phenotype/birth-origin contracts, R2E unified transaction integration, and R2F integrated mechanical acceptance. E4 player-facing choices, languages, preview, and Continue remain paused until corrective acceptance. R2B must implement all seven individual p. 69 rows, their signed awards, required choices, package history and provenance, and duplicate prevention without backfilling existing records. The unified-route gap, shared-choice forwarding and validation gaps, and narrower Warrior/Phenotype contracts remain open. CL0-D-EX01, chronology deferral, and the public Clan-disabled boundary are unchanged.
+
+### R2A verification
+
+Focused verification passed **158 tests across 11 files**, covering both parent contexts, implicit and explicit English, rejection of Russian and other alternatives without mutation, no duplicate resolution, existing Homeworld language ownership, and ordinary and Order regressions. Exact `npm run check` passed lint, **762 tests across 121 files**, and its production build. A separate `npm run build` passed. Full `npm run test:integration` passed **27 tests across four files**. The actual built app at `/BT-Online-Compendium/` excluded Clan options and selectors with and without `?clanSelectors=isolated`; the favicon returned HTTP 200. `git diff --check` passed. The local production inspection did not involve a deployment.

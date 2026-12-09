@@ -20,7 +20,7 @@ function representative() {
   character.clanBirthOrigin = clanBirthOriginState('trueborn')
   character.phenotypeId = 'phenotype.mechwarrior'
   character.affiliations.push({ affiliationId: 'affiliation.clan', role: 'final', provenanceId: 'slice160-test' })
-  character = applyUniversalStage0(character, 'stage0.clan.homeworld-clan', 'Mandarin Chinese')
+  character = applyUniversalStage0(character, 'stage0.clan.homeworld-clan')
   const commit = (operations: Parameters<typeof buildLifeModuleTransaction>[1]) => {
     const transaction = buildLifeModuleTransaction(character, operations)
     validateLifeModuleTransaction(transaction)
@@ -67,7 +67,13 @@ describe('Alpha Slice 160 Clan finalization boundary', () => {
     let character = applyAllLifeModuleOptimizations(enterLifeModuleFinalReview(representative()))
     character = allocateFinalReviewXp(character, { type: 'attribute', targetId: 'DEX', displayName: 'DEX' }, 200)
     character = allocateFinalReviewXp(character, { type: 'attribute', targetId: 'WIL', displayName: 'WIL' }, 200)
-    expect(character.creation.lifeModules!.finalReview!.allocationPool.remaining).toBe(1216)
+    // Both Universal language grants now go to English. Optimization retains 36 of the 40 XP.
+    expect(character.skills).toEqual(expect.arrayContaining([
+      expect.objectContaining({ address: { skillId: 'skill.language', parameter: { kind: 'subskill', value: 'English' } }, accumulatedXp: 36 }),
+    ]))
+    expect(character.creation.lifeModules!.finalReview!.allocationPool).toMatchObject({
+      starting: 616, optimizationReturned: 964, allocated: 400, remaining: 1180,
+    })
     expect(character.creation.lifeModules!.prerequisiteIssues.filter((entry) => entry.status === 'outstanding').map((entry) => entry.prerequisiteId)).not.toEqual(expect.arrayContaining(['sibko.dex', 'clan-mechwarrior.wil', 'watch.caste']))
     expect(character.creation.lifeModules!.finalReview!.readiness).toBe('review-required')
   })

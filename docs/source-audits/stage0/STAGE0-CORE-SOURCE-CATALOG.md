@@ -1135,7 +1135,7 @@ This document preserves the published Page 69 rules. It does not establish appli
 - Parent: Invading Clan; printed page: 69
 - Attributes: STR −45; INT +25; EDG −50
 - Traits: Connections +25; Equipped +25; Wealth +30
-- Skills: Negotiation +20; Technician/Any +10; Protocol/Diamond Shark +10
+- Skills: Negotiation +20; Perception +10; Protocol/Diamond Shark +10
 - Flexible XP: None.
 - Choices, prerequisites, restrictions, and additional footnotes: None on this row beyond the parent Clan notes.
 - Errata: None applicable.

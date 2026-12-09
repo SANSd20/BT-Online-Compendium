@@ -11,7 +11,7 @@ function pathway(clanId: 'blood-spirit' | 'ice-hellion') {
   character.clanBirthOrigin = clanBirthOriginState('trueborn')
   character.phenotypeId = 'phenotype.mechwarrior'
   character.affiliations.push({ affiliationId: 'affiliation.clan', role: 'final', provenanceId: 'b8-fixture' })
-  character = applyUniversalStage0(character, 'stage0.clan.homeworld-clan', 'Mandarin Chinese')
+  character = applyUniversalStage0(character, 'stage0.clan.homeworld-clan')
   const commit = (operations: Parameters<typeof buildLifeModuleTransaction>[1]) => {
     const transaction = buildLifeModuleTransaction(character, operations)
     validateLifeModuleTransaction(transaction)

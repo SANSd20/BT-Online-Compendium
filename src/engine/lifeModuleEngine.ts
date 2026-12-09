@@ -979,7 +979,7 @@ export function createLifeModuleCharacter(
 export function applyUniversalStage0(
   character: CharacterDefinition,
   affiliationContextModuleId: string,
-  affiliationLanguage: string,
+  affiliationLanguage = '',
 ): CharacterDefinition {
   const state = requireLifeModules(character)
   if (state.phase !== 'stage-0-universal' && state.phase !== 'stage-0-affiliation') throw new Error('The universal Stage 0 package is not the current legal action.')
@@ -987,8 +987,14 @@ export function applyUniversalStage0(
   if (resolution.support === 'deferred') {
     throw new Error('Choose an explicit Stage 0 affiliation context before resolving the Universal affiliation-language award.')
   }
-  const language = affiliationLanguage.trim()
-  if (!getLifeModuleLanguageSelectorOptions(resolution.context.affiliationLanguageSelector).includes(language)) {
+  const context = resolution.context
+  const selection = affiliationLanguage.trim()
+  const language = context.clanCategory && !selection ? context.primaryLanguage : selection
+  if (context.clanCategory) {
+    if (language !== context.primaryLanguage) {
+      throw new Error(`Universal affiliation language for ${context.displayName} is fixed to ${context.primaryLanguage}.`)
+    }
+  } else if (!getLifeModuleLanguageSelectorOptions(context.affiliationLanguageSelector).includes(language)) {
     throw new Error('Universal affiliation language must be a listed primary or secondary language for the selected affiliation context.')
   }
   const destination: ResolvedLifeModuleDestination = {

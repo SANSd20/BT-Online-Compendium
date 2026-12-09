@@ -17,7 +17,7 @@ function pathway(clanId: 'blood-spirit' | 'ice-hellion') {
   let character = createLifeModuleCharacter(`B9 ${clanId}`, 5000)
   character.clanIdentity = clanIdentityState(); character.clanCaste = clanCasteState('warrior'); character.clanBirthOrigin = clanBirthOriginState('trueborn'); character.phenotypeId = 'phenotype.mechwarrior'
   character.affiliations.push({ affiliationId: 'affiliation.clan', role: 'final', provenanceId: 'b9-test' })
-  character = applyUniversalStage0(character, 'stage0.clan.homeworld-clan', 'Mandarin Chinese')
+  character = applyUniversalStage0(character, 'stage0.clan.homeworld-clan')
   const commit = (operations: Parameters<typeof buildLifeModuleTransaction>[1]) => { const transaction = buildLifeModuleTransaction(character, operations); validateLifeModuleTransaction(transaction); expect(transaction.errors).toEqual([]); character = commitLifeModuleTransaction(transaction) }
   commit([{ kind: 'grant-clan-package', awardId: 'stage0.homeworld-clan', packageId: 'homeworld-clan' }, { kind: 'grant-homeworld-clan-package', clanId }, { kind: 'grant-clan-package', awardId: 'stage0.mechwarrior', packageId: 'mechwarrior' }, { kind: 'grant-trueborn-creche', choices: [...choices] }])
   commit([{ kind: 'grant-trueborn-sibko-mechwarrior' }])

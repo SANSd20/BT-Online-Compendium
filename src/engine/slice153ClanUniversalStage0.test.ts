@@ -14,25 +14,38 @@ function clanFixture() {
 
 describe('Alpha Slice 153 Universal Stage 0 Clan integration', () => {
   it.each(['stage0.clan.homeworld-clan', 'stage0.clan.invading-clan'])('resolves %s through the public Universal API', (contextId) => {
-    const resolved = applyUniversalStage0(clanFixture(), contextId, 'Mandarin Chinese')
+    const base = clanFixture()
+    const original = structuredClone(base)
+    const resolved = applyUniversalStage0(base, contextId)
+    const explicit = applyUniversalStage0(base, contextId, 'English')
+    expect(base).toEqual(original)
     expect(resolved.creation.lifeModules?.stage0AffiliationContext).toBe(contextId)
-    expect(resolved.creation.lifeModules?.affiliationLanguage).toBe('Mandarin Chinese')
-    expect(resolved.skills).toEqual(expect.arrayContaining([
-      expect.objectContaining({ address: { skillId: 'skill.language', parameter: { kind: 'subskill', value: 'Mandarin Chinese' } }, accumulatedXp: 20 }),
-    ]))
+    expect(resolved.creation.lifeModules?.affiliationLanguage).toBe('English')
+    expect(resolved.skills.filter((skill) => skill.address.skillId === 'skill.language')).toEqual([
+      expect.objectContaining({ address: { skillId: 'skill.language', parameter: { kind: 'subskill', value: 'English' } }, accumulatedXp: 40, sourceAwards: expect.arrayContaining([expect.objectContaining({ xp: 20 })]) }),
+    ])
+    expect(resolved.creation.lifeModules?.resolvedAwards.filter((award) => award.awardId === 'universal.language.affiliation')).toMatchObject([
+      { moduleId: 'stage0.universal-fixed-xp', destination: { targetId: 'skill.language', parameter: { value: 'English' } } },
+    ])
+    expect(explicit.skills.map(({ address, accumulatedXp }) => ({ address, accumulatedXp }))).toEqual(
+      resolved.skills.map(({ address, accumulatedXp }) => ({ address, accumulatedXp })),
+    )
+    expect(() => applyUniversalStage0(resolved, contextId)).toThrow()
     expect(resolved.lifeModuleHistory.at(-1)).toMatchObject({ moduleId: 'stage0.universal-fixed-xp', costXp: 850 })
     expect(resolved.provenance.at(-1)?.source).toMatchObject({ page: 62 })
   })
 
-  it('rejects missing and invalid language choices without mutation', () => {
+  it.each(['stage0.clan.homeworld-clan', 'stage0.clan.invading-clan'])('rejects explicit alternatives for %s without mutation', (contextId) => {
     const base = clanFixture()
-    expect(() => applyUniversalStage0(base, 'stage0.clan.homeworld-clan', '')).toThrow('listed primary or secondary language')
-    expect(() => applyUniversalStage0(base, 'stage0.clan.homeworld-clan', 'Klingon')).toThrow('listed primary or secondary language')
-    expect(base.creation.lifeModules?.stage0AffiliationContext).toBeUndefined()
+    const original = structuredClone(base)
+    for (const language of ['Russian', 'Mandarin Chinese', 'Klingon']) {
+      expect(() => applyUniversalStage0(base, contextId, language)).toThrow('fixed to English')
+    }
+    expect(base).toEqual(original)
   })
 
   it('continues into the real Clan package transaction and Crèche transaction', () => {
-    let character = applyUniversalStage0(clanFixture(), 'stage0.clan.homeworld-clan', 'Mandarin Chinese')
+    let character = applyUniversalStage0(clanFixture(), 'stage0.clan.homeworld-clan')
     const transaction = buildLifeModuleTransaction(character, [
       { kind: 'grant-clan-package', awardId: 'stage0.homeworld-clan', packageId: 'homeworld-clan' },
       { kind: 'grant-clan-package', awardId: 'stage0.mechwarrior', packageId: 'mechwarrior' },
