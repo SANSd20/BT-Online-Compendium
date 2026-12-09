@@ -59,7 +59,7 @@ import {
   startingCBillsForWealth,
 } from '../domain/finalTouches/rules'
 import { getEquipmentCatalogItem, parseRawEquipmentRating } from '../domain/equipment/catalog'
-import { getPhenotypeDefinition, phenotypeFieldAptitude } from '../domain/character/phenotypes'
+import { getPhenotypeDefinition, phenotypeFieldAptitude, phenotypeGrantedTraitPoints } from '../domain/character/phenotypes'
 import { CLAN_IDENTITY_ID, isClanBirthOrigin, isClanCasteId, isClanSubAffiliationId, isHomeworldClanId, isInvadingClanId } from '../domain/character/clanIdentity'
 import { validateClanSubAffiliationDraft } from '../domain/character/clanSubAffiliation'
 import { evaluateHomeworldClanEligibility } from '../domain/character/clanEligibility'
@@ -148,6 +148,9 @@ export function validateCharacter(character: CharacterDefinition, options: Chara
     if (!isClanSubAffiliationId(character.clanSubAffiliationId)) issues.push(issue('clan.sub-affiliation.invalid', 'clanSubAffiliationId', 'Clan sub-affiliation identity is not a canonical Invading or Homeworld Clan.'))
     if (!character.clanIdentity) issues.push(issue('clan.sub-affiliation.identity-required', 'clanSubAffiliationId', 'Clan sub-affiliation requires a Clan identity foundation.', { severity: 'warning', kind: 'prerequisite' }))
     if (character.clanSubAffiliationDraft && character.clanSubAffiliationDraft.clanId !== character.clanSubAffiliationId) issues.push(issue('clan.sub-affiliation.mismatch', 'clanSubAffiliationId', 'Committed Clan sub-affiliation must match its draft identity.'))
+    if (!character.clanPackageHistory?.some(({ clanId }) => clanId === character.clanSubAffiliationId)) {
+      issues.push(issue('clan.sub-affiliation.identity-only', 'clanSubAffiliationId', 'This legacy Clan identity lacks committed individual package history.', { severity: 'warning', kind: 'prerequisite' }))
+    }
   }
   if (character.clanBirthOrigin) {
     if (!isClanBirthOrigin(character.clanBirthOrigin.id) || character.clanBirthOrigin.support !== 'unsupported' || character.clanBirthOrigin.source.page !== 109) issues.push(issue('clan.birth-origin.invalid', 'clanBirthOrigin', 'Clan birth origin foundation is malformed.'))
@@ -724,6 +727,10 @@ function validateLifeModules(character: CharacterDefinition, issues: ValidationI
     .filter((entry) => entry.stage === 0 && entry.moduleId !== 'stage0.universal-fixed-xp' && !orderModuleIds.has(entry.moduleId) && !entry.moduleId.startsWith('stage0.clan-package.') && !entry.moduleId.startsWith('stage0.clan-sub-affiliation.'))
     .map((entry) => entry.moduleId)
   const hasAffiliation = affiliationModuleIds.length === 1
+  const clanParent = character.clanAffiliationPackageId
+  const hasClanAffiliation = clanParent !== undefined && selectedIds.has(`stage0.clan-package.${clanParent}`)
+    && character.clanPackageHistory?.some(({ clanId, packageId }) =>
+      clanId === character.clanSubAffiliationId && selectedIds.has(packageId))
   const universalAffiliationResolution = state.resolvedAwards?.find((entry) => entry.moduleId === 'stage0.universal-fixed-xp' && entry.awardId === 'universal.language.affiliation')
   const universalAffiliationPending = state.pendingAwards?.some((entry) => entry.moduleId === 'stage0.universal-fixed-xp' && entry.awardId === 'universal.language.affiliation')
   const stage1Count = character.lifeModuleHistory.filter((entry) => entry.stage === 1).length
@@ -733,7 +740,7 @@ function validateLifeModules(character: CharacterDefinition, issues: ValidationI
   const stage4Entries = character.lifeModuleHistory.filter((entry) => entry.stage === 4)
   const stage4Count = stage4Entries.length
   if (!hasUniversal) issues.push(issue('life-modules.universal.outstanding', 'lifeModuleHistory', 'The universal Stage 0 package is still required.', { severity: 'warning' }))
-  if (!hasAffiliation) issues.push(issue('life-modules.affiliation.outstanding', 'lifeModuleHistory', 'A Stage 0 affiliation is still required.', { severity: 'warning' }))
+  if (!hasAffiliation && !hasClanAffiliation) issues.push(issue('life-modules.affiliation.outstanding', 'lifeModuleHistory', 'A Stage 0 affiliation is still required.', { severity: 'warning' }))
   if (hasUniversal && !universalAffiliationPending && state.awardResolutionVersion === 1 && (
     !state.stage0AffiliationContext ||
     resolveLifeModuleAffiliationContext(state.stage0AffiliationContext).support !== 'supported' ||
@@ -987,7 +994,7 @@ function validateFinalReview(
     if (entry.accumulatedXp > maximumSkillXp) issues.push(issue('life-modules.final-level.skill.maximum', `skills.${index}.accumulatedXp`, `Skill XP exceeds the modeled ${progression} Level +10 maximum and must be optimized.`))
   })
   character.traits.forEach((entry, index) => {
-    const derived = deriveTraitPointsForTrait(entry.traitId, entry.accumulatedXp)
+    const derived = phenotypeGrantedTraitPoints(character, entry) ?? deriveTraitPointsForTrait(entry.traitId, entry.accumulatedXp)
     if (entry.attainedTp !== derived || entry.active !== (derived !== null)) issues.push(issue('life-modules.final-level.trait.malformed', `traits.${index}`, 'Trait TP/active state does not match its fully attained XP threshold.'))
     const range = traitModeledRange(entry.traitId)
     const sourceBacked = entry.sourceAwards.length > 0 && entry.sourceAwards.every((award) => character.provenance.find((provenance) => provenance.id === award.provenanceId)?.kind === 'published')

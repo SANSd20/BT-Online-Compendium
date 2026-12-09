@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { clanBirthOriginState, clanIdentityState } from '../domain/character/clanIdentity'
 import { decodeCharacter, encodeCharacter } from '../persistence/characterCodec'
-import { createLifeModuleCharacter, applyClanStage0Affiliation, buildClanStage0Transaction, previewClanStage0 } from './lifeModuleEngine'
+import { createLifeModuleCharacter, applyClanStage0Affiliation, applyUniversalStage0, buildClanStage0Transaction, previewClanStage0 } from './lifeModuleEngine'
 
 describe('CL0-E1 unified Clan Stage 0 transaction', () => {
-  it('blocks an incomplete unified Invading commitment without changing the base character', () => {
+  it('commits the individual Invading package instead of assigning identity alone', () => {
     const character = createLifeModuleCharacter('Clan transaction')
     const original = structuredClone(character)
-    expect(() => applyClanStage0Affiliation(character, { category: 'invading-clan', clanId: 'wolf', caste: 'warrior', birthOrigin: 'trueborn', phenotypeId: 'phenotype.mechwarrior', warriorIdentity: 'warrior-other', choices: { 'wolf.skills.one': 'Leadership', 'wolf.skills.two': 'Strategy' } })).toThrow('R2E is required')
+    const committed = applyClanStage0Affiliation(character, { category: 'invading-clan', clanId: 'wolf', caste: 'warrior', birthOrigin: 'trueborn', phenotypeId: 'phenotype.mechwarrior', warriorIdentity: 'warrior-other', choices: { 'wolf.skills.one': 'Leadership', 'wolf.skills.two': 'Strategy' } })
+    expect(committed.clanPackageHistory?.[0]).toMatchObject({ clanId: 'wolf', parentPackageId: 'invading-clan', status: 'committed' })
+    expect(committed.clanPackageHistory?.[0].choices.map(({ id }) => id)).toEqual(['wolf.skills.one', 'wolf.skills.two'])
     expect(character).toEqual(original)
   })
 
@@ -48,7 +50,7 @@ describe('CL0-E1 unified Clan Stage 0 transaction', () => {
     expect(restored.clanPackageHistory).toEqual(committed.clanPackageHistory)
   })
 
-  it('consumes established origin, rejects conflicts and keeps the new Warrior routes gated', () => {
+  it('consumes established origin, rejects conflicts and applies the MechWarrior route', () => {
     const character = createLifeModuleCharacter('Origin reconciliation')
     const request = { category: 'homeworld-clan', clanId: 'star-adder', caste: 'warrior', phenotypeId: 'phenotype.mechwarrior', warriorIdentity: 'warrior-other', choices: { 'star-adder.compulsion': 'Compulsion/Adder Arrogance' } } as const
     expect(() => previewClanStage0(character, request)).toThrow('birth origin is required')
@@ -56,8 +58,32 @@ describe('CL0-E1 unified Clan Stage 0 transaction', () => {
     const original = structuredClone(character)
     expect(previewClanStage0(character, request).prospectiveState?.clanBirthOrigin).toEqual(original.clanBirthOrigin)
     expect(() => applyClanStage0Affiliation(character, { ...request, birthOrigin: 'freeborn' })).toThrow('conflicts with established character state')
-    expect(() => applyClanStage0Affiliation(character, { ...request, warriorIdentity: 'mechwarrior' })).toThrow('R2E is required')
+    expect(applyClanStage0Affiliation(character, { ...request, warriorIdentity: 'mechwarrior' })).toMatchObject({
+      clanWarriorIdentity: 'mechwarrior', clanCastePackageId: 'mechwarrior', clanFieldAptitude: { id: 'field-aptitude.clan-mechwarrior' },
+    })
     expect(character).toEqual(original)
+  })
+
+  it('reuses a resolved Universal award and rejects a conflicting context', () => {
+    const base = applyUniversalStage0(createLifeModuleCharacter('Universal already resolved'), 'stage0.clan.homeworld-clan')
+    const request = { category: 'homeworld-clan', clanId: 'ice-hellion', caste: 'warrior', birthOrigin: 'freeborn', warriorIdentity: 'warrior-other', phenotypeId: 'phenotype.normal-human' } as const
+    const result = applyClanStage0Affiliation(base, request)
+    expect(result.skills.find(({ address }) => address.skillId === 'skill.language')).toMatchObject({ accumulatedXp: 40 })
+    expect(result.lifeModuleHistory.filter(({ moduleId }) => moduleId === 'stage0.universal-fixed-xp')).toHaveLength(1)
+    expect(() => applyClanStage0Affiliation(base, { ...request, category: 'invading-clan', clanId: 'snow-raven' })).toThrow('context conflicts')
+  })
+
+  it('discards parent, individual and Warrior awards after a late Phenotype conflict', () => {
+    const base = createLifeModuleCharacter('Conflicting pre-existing Trait')
+    base.traits.push({ traitId: 'trait.glass-jaw', accumulatedXp: 0, attainedTp: null, active: false, parameters: {}, sourceAwards: [] })
+    const before = structuredClone(base)
+    const request = { category: 'invading-clan', clanId: 'snow-raven', caste: 'warrior', warriorIdentity: 'aerospace-warrior', phenotypeId: 'phenotype.aerospace', birthOrigin: 'trueborn' } as const
+    const preview = previewClanStage0(base, request)
+    expect(preview.status).toBe('failed')
+    expect(preview.errors).toMatchObject([{ operationIndex: 3, message: 'Cannot apply the required Phenotype Trait safely: trait.glass-jaw.' }])
+    expect(preview.prospectiveState).toBeNull()
+    expect(() => applyClanStage0Affiliation(base, request)).toThrow('Only a validated Life Module transaction')
+    expect(base).toEqual(before)
   })
 
   it('applies Scientist and Star Adder choices under their respective package owners', () => {

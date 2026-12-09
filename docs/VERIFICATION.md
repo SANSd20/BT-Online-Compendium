@@ -1,5 +1,9 @@
 # Verification Requirements
 
+## Live deployment acceptance
+
+Every deployment requires a live application availability check and verification of the deployed revision. Select additional manual live checks from the changed files, directly or indirectly affected behavior, and regression risk. Carry forward accepted evidence for unaffected behavior. Verify public activation boundaries whenever routing, selectors, or feature gates affecting them change. Documentation-only deployments generally require availability and deployed-revision checks. Existing automated verification requirements remain in force.
+
 ## Alpha Slice 95 verification
 
 ## Alpha Slice 97 verification

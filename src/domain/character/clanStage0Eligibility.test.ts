@@ -39,7 +39,7 @@ describe('CL0-E2 Clan Stage 0 eligibility contract', () => {
   ] as const)('classifies %s without claiming unified execution', (warriorIdentity, phenotypeId, clanId, status) => {
     const result = evaluateClanStage0Eligibility({ category: 'invading-clan', clanId, caste: 'warrior', warriorIdentity, phenotypeId, birthOrigin: 'trueborn' })
     expect(result.status).toBe(status)
-    expect(result.classifications.unifiedExecution).toBe('unsupported')
+    expect(result.classifications.unifiedExecution).toBe(status === 'eligible' ? 'supported' : 'unsupported')
   })
 
   it('recognizes exactly seven Warrior identities and four canonical Phenotypes', () => {

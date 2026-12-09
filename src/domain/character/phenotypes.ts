@@ -1,4 +1,5 @@
-import type { CharacterDefinition } from './model'
+import type { CharacterDefinition, TraitLedgerEntry } from './model'
+import { POINT_BUY_TRAITS } from '../pointBuy/catalog'
 
 export interface PhenotypeDefinition {
   id: string
@@ -35,4 +36,24 @@ export function phenotypeForCharacter(character: Pick<CharacterDefinition, 'phen
 
 export function phenotypeFieldAptitude(phenotypeId: string): PhenotypeDefinition['fieldAptitude'] {
   return getPhenotypeDefinition(phenotypeId)?.fieldAptitude
+}
+
+export const CLAN_PHENOTYPE_SOURCE = {
+  sourceId: 'atow-core-corrected-third', edition: 'Corrected Third Printing', page: 122, ruleId: 'clan-phenotype-bonus',
+} as const
+
+export function phenotypeTraitGrant(phenotypeId: string, traitId: string) {
+  if (!getPhenotypeDefinition(phenotypeId)?.bonusTraitIds.includes(traitId)) return undefined
+  const trait = POINT_BUY_TRAITS.find(({ id }) => id === traitId)
+  if (trait?.allowedTp.length === 1) return { displayName: trait.displayName, tp: trait.allowedTp[0] }
+}
+
+export function phenotypeGrantedTraitPoints(character: CharacterDefinition, entry: TraitLedgerEntry): number | undefined {
+  if (character.clanBirthOrigin?.id !== 'trueborn' || Object.keys(entry.parameters).length !== 0) return undefined
+  const grant = phenotypeTraitGrant(character.phenotypeId, entry.traitId)
+  if (grant && entry.sourceAwards.some((award) => award.xp === 0 && character.provenance.some((origin) =>
+    origin.id === award.provenanceId && origin.kind === 'published' && origin.source?.ruleId === CLAN_PHENOTYPE_SOURCE.ruleId
+    && origin.source.sourceId === CLAN_PHENOTYPE_SOURCE.sourceId && origin.source.page === CLAN_PHENOTYPE_SOURCE.page))) {
+    return grant.tp
+  }
 }

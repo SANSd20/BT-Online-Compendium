@@ -2,7 +2,7 @@ import { CLAN_CASTE_IDS, CLAN_WARRIOR_IDENTITY_IDS, HOMEWORLD_CLAN_IDS, INVADING
 import { clanCasteChoices, clanStage0ChoiceOwners, choicesForPackage, resolveClanCasteSubject, resolveHomeworldChoices } from './clanChoiceOwnership'
 import { resolveInvadingClanPackage } from './invadingClanPackages'
 import { clanWarriorEligibility } from './clanWarriorEligibility'
-import type { PhenotypeId } from './phenotypes'
+import { getPhenotypeDefinition, phenotypeTraitGrant, type PhenotypeId } from './phenotypes'
 
 export interface ClanStage0EligibilityRequest {
   category: 'invading-clan' | 'homeworld-clan'
@@ -22,7 +22,7 @@ export interface ClanStage0SupportClassification {
   mechanics: ClanSupportClassification
   stage0Eligibility: ClanSupportClassification
   requiredChoices: ClanSupportClassification
-  unifiedExecution: 'unsupported'
+  unifiedExecution: 'supported' | 'incomplete' | 'unsupported'
   stage0Completion: ClanSupportClassification
   publicAvailability: 'disabled'
   downstreamSupport: ClanSupportClassification
@@ -93,7 +93,15 @@ export function evaluateClanStage0Eligibility(request: ClanStage0EligibilityRequ
     reasons.push('Explicit Trueborn or Freeborn birth origin is required.')
   }
   if (request.category === 'homeworld-clan') reasons.push('Service-era and downstream Clan training requirements are not Stage 0-resolvable without deferred chronology; preserved as a downstream dependency.')
+  const phenotype = getPhenotypeDefinition(request.phenotypeId)
+  if (phenotype?.clanOnly && (!phenotype.fieldAptitude || phenotype.bonusTraitIds.some((id) =>
+    id !== `trait.${phenotype.fieldAptitude?.id}` && !phenotypeTraitGrant(phenotype.id, id)))) {
+    classifications.mechanics = 'unsupported'
+    classifications.stage0Eligibility = 'unsupported'
+    reasons.push('The selected Phenotype has an effect without a supported Stage 0 representation.')
+  }
   const status: ClanStage0OverallStatus = classifications.mechanics === 'unsupported' ? 'mechanically-unsupported' : classifications.stage0Eligibility === 'unsupported' ? 'invalid' : classifications.stage0Eligibility === 'incomplete' ? 'incomplete' : 'eligible'
+  classifications.unifiedExecution = status === 'eligible' ? 'supported' : status === 'incomplete' ? 'incomplete' : 'unsupported'
   return { status, classifications, reasons, source: SOURCE }
 }
 

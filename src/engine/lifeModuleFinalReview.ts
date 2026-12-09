@@ -21,6 +21,7 @@ import {
 } from '../domain/lifeModules/finalReview'
 import { getPointBuySkill, POINT_BUY_ATTRIBUTE_MAXIMUMS } from '../domain/pointBuy/catalog'
 import { attributeLegality } from '../domain/character/attributeLegality'
+import { phenotypeGrantedTraitPoints } from '../domain/character/phenotypes'
 import { reevaluateLifeModulePrerequisites } from './lifeModuleEngine'
 
 export function enterLifeModuleFinalReview(character: CharacterDefinition): CharacterDefinition {
@@ -411,7 +412,7 @@ function assertFinalAllocationWithinModeledMaximum(character: CharacterDefinitio
 function recalculateDerivedLevels(character: CharacterDefinition): void {
   character.attributes.forEach((entry) => { entry.purchasedLevel = deriveAttributeLevel(entry.accumulatedXp) })
   character.traits.forEach((entry) => {
-    entry.attainedTp = deriveTraitPointsForTrait(entry.traitId, entry.accumulatedXp)
+    entry.attainedTp = phenotypeGrantedTraitPoints(character, entry) ?? deriveTraitPointsForTrait(entry.traitId, entry.accumulatedXp)
     entry.active = entry.attainedTp !== null
   })
   const progression = characterSkillProgression(character)
