@@ -1,4 +1,6 @@
 import type { SourceCitation } from '../rules/model'
+import { validateOpenSkillSubject } from '../skillFields/openSkillSubjects'
+import { VARIABLE_SKILL_DOMAINS } from '../skillFields/variableSkillDomains'
 
 export type ClanDestinationStatus = 'SUPPORTED_CONCRETE' | 'SUPPORTED_GOVERNED_CHOICE' | 'UNSUPPORTED_DESTINATION' | 'SOURCE_AMBIGUITY'
 export type ClanDestinationFamily = 'skill' | 'trait' | 'language' | 'domain'
@@ -28,8 +30,15 @@ const OPEN_DOMAINS: Readonly<Record<string, string>> = {
 export function resolveClanDestination(destination: string): ClanDestinationResolution {
   if (['BOD', 'STR', 'DEX', 'RFL', 'INT', 'WIL', 'CHA', 'EDG'].includes(destination)) return { status: 'SUPPORTED_CONCRETE', family: 'domain', canonicalId: `attribute.${destination}`, reason: 'Concrete Attribute destination.', source: SOURCE }
   if (FIXED_SKILLS[destination]) return FIXED_SKILLS[destination]
-  if (destination === 'Survival/Arctic') return skill('skill.survival', 'Arctic')
-  if (destination.startsWith('Interest/Theology/') && destination !== 'Interest/Theology/Any') return skill('skill.interest', destination.slice('Interest/Theology/'.length))
+  for (const [prefix, id] of [['Survival/', 'skill.survival'], ['Interest/Theology/', 'skill.interest']]) {
+    if (!destination.startsWith(prefix)) continue
+    const result = validateOpenSkillSubject(destination.slice(prefix.length))
+    if (!result.error && !['any', 'unknown'].includes(result.subject.toLowerCase())) return skill(id, result.subject)
+  }
+  if (destination.startsWith('Tactics/')) {
+    const subject = destination.slice('Tactics/'.length)
+    if (VARIABLE_SKILL_DOMAINS.tactics.options.includes(subject)) return skill('skill.tactics', subject)
+  }
   if (destination.startsWith('Exceptional Attribute/')) {
     const attribute = destination.slice('Exceptional Attribute/'.length)
     if (['STR', 'BOD', 'DEX', 'RFL', 'INT', 'WIL', 'CHA', 'EDG'].includes(attribute)) return trait('trait.exceptional-attribute', attribute)

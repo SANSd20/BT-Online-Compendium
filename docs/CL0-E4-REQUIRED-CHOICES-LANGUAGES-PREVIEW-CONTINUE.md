@@ -98,3 +98,30 @@ R2C owns shared choice discovery, validation, forwarding, and provenance ownersh
 ### Next rollout queue
 
 **UI-01 — Duplicate No Sub-affiliation. APPROVED — QUEUED FOR NEXT ROLLOUT.** Free Worlds League was observed to show both “No Sub-affiliation” and “No sub-affiliation”; Federated Suns showed one. The approved future correction is exactly one “No Sub-affiliation” option, with standardized capitalization, first in every applicable ordinary affiliation dropdown. Preserve actual sub-affiliation options and the full parent affiliation cost when no sub-affiliation is selected. Verify every ordinary affiliation dropdown. The cause remains unestablished. UI-01 was neither investigated nor implemented during R2B.
+
+**UI-02 — Excessive Stage 0 vertical spacing. APPROVED — QUEUED FOR NEXT ROLLOUT.** Reduce the space between the ComStar/WoB controls and Affiliation Attributes while preserving consistent section spacing and alignment. Verify desktop and mobile widths and check for overlap when conditional Order controls are displayed. The layout cause remains unestablished.
+
+## CL0-E4-R2C — Shared choice ownership and validation
+
+R2B is formally closed at ACC commit `dc5c1ea2980968bb1ec8ab50a74fd931b90efa48`. Deployment workflow `48218356666` passed and the user confirmed all seven manual live checks. Windows Local Work could not resolve GitHub Pages for automated live verification. R2C started from that ACC commit and ARD commit `24e77517bc23725832caf692f075367f5d101898` with both local tracking refs matching. Local Git DNS failed. An independent GitHub lookup confirmed both remote main heads. The local Corrected Third Printing and v4.0 errata hashes matched the source authority.
+
+| Owner | Required choices and award treatment |
+| --- | --- |
+| Ghost Bear | `ghost-bear.art`, concrete Art subject, +10 XP |
+| Wolf | `wolf.skills.one`, `wolf.skills.two`, distinct listed Skills, +10 XP each. Interest requires a concrete subject. |
+| Cloud Cobra | `cloud-cobra.theology`, concrete Theology Interest, +20 XP. `cloud-cobra.other-skill`, a different supported Skill destination, +10 XP. |
+| Coyote | `coyote.trait`, one printed Trait, +10 XP. `coyote.survival`, concrete Survival subject, +10 XP. |
+| Fire Mandrill | `fire-mandrill.attributes.positive` and `fire-mandrill.attributes.negative`, distinct Attributes, +75 and −20 XP. `fire-mandrill.trait`, one listed Trait, +150 XP. `fire-mandrill.skills.one` and `fire-mandrill.skills.two`, two distinct listed Skill families, +10 XP each. `fire-mandrill.secondary-language`, one of the six printed languages, +20 XP. |
+| Goliath Scorpion | `goliath-scorpion.trait`, one listed Trait, +100 XP. `goliath-scorpion.language`, Russian or Warrior-only Battle Language, metadata only. |
+| Star Adder | `star-adder.compulsion`, Adder Arrogance or Burrock Forever!, −60 XP. |
+| Steel Viper | `steel-viper.survival`, concrete Survival subject, +20 XP. |
+| Scientist | `scientist.interest` +10 XP and `scientist.science` +15 XP, concrete subjects. |
+| Technician | `technician.interest` and `technician.technician`, +15 XP each, concrete subjects. |
+| Merchant | `merchant.protocol`, concrete Protocol subject, +10 XP. |
+| Laborer | `laborer.career` +15 XP and `laborer.interest` +10 XP, concrete subjects. |
+
+Blood Spirit, Ice Hellion, the other five Invading packages, and the existing Warrior packages have no ordinary package award choices. Discovery uses the same Homeworld choice definitions and unresolved award templates, Invading descriptors, and caste descriptors as execution. Unified transactions retain the flat request and forward owner-specific choice maps. Homeworld history records the selections consumed by that package and preserves the relationship to the signed award or metadata entry. The Scientist and Star Adder regression checks the −60 XP Compulsion and Scientist Science +15 XP, preview and commit choice agreement, an internal JSON round trip, and atomic rejection of an unrelated caste choice.
+
+The Fire Mandrill printed row specifies fixed WIL +25 XP followed by +75 and −20 XP allocations to “other” Attributes. The earlier WIL fixture did not establish the intended interpretation. Requests that allocate either variable grant to WIL are gated pending the source decision. The affected Natural Aptitude branches for Coyote, Fire Mandrill, and Goliath Scorpion continue to require governed destination support. Cloud Cobra's open other-Skill slot uses destinations supported by the current Clan resolver. Steel Viper birth-origin eligibility, Warrior and Phenotype contracts, and later-stage restrictions remain assigned to R2D and subsequent work. Unified Invading award routing remains assigned to R2E. Existing internal records are preserved without migration or missing-award backfill.
+
+Focused verification passed 158 tests across 30 files. Exact `npm run check` passed lint, 803 unit tests across 123 files, and production build. A separate `npm run build` passed. Full `npm run test:integration` passed 27 tests across four files. The isolated Clan browser suite passed both tests and independently checked that Clan Continue remains disabled after a Clan selection. Production isolation passed at `/BT-Online-Compendium/` with and without `?clanSelectors=isolated`. Both routes excluded Clan options and selectors, kept Continue disabled in the incomplete Stage 0 form, retained Federated Suns and Independent, allowed the ComStar/WoB controls to be exercised, and served the favicon with HTTP 200. `git diff --check` passed. The original `debug.log` SHA-256 still matched `571FD43C86DA3DA859AD0D482B8F6BCC9F95019B332C7BF6151A040D010CCA89`.

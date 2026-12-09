@@ -62,6 +62,7 @@ import { CLAN_AFFILIATION_CONTEXTS } from '../domain/lifeModules/affiliations'
 import { attributeLegality } from '../domain/character/attributeLegality'
 import { clanCasteState, clanIdentityState, isHomeworldClanId, isInvadingClanId, type ClanCasteId, type ClanWarriorIdentity, type HomeworldClanId, type InvadingClanId } from '../domain/character/clanIdentity'
 import { evaluateClanStage0Eligibility } from '../domain/character/clanStage0Eligibility'
+import { clanCasteChoices, clanStage0ChoiceOwners, choicesForPackage, resolveClanCasteSubject, resolveHomeworldChoices } from '../domain/character/clanChoiceOwnership'
 import { HOMEWORLD_CLAN_PACKAGES } from '../domain/character/clanPackages'
 import { resolveClanDestination } from '../domain/character/clanDestinations'
 import { evaluateDurationEligibility } from '../domain/character/chronology'
@@ -477,15 +478,12 @@ function applyClanPackage(character: CharacterDefinition, operation: Extract<Lif
       ],
     }
     for (const [destination, xp] of casteAwards[operation.packageId]) award(destination, xp)
-    const openChoices: Record<string, [string, number][]> = {
-      scientist: [['scientist.interest', 10], ['scientist.science', 15]],
-      technician: [['technician.interest', 15], ['technician.technician', 15]],
-      merchant: [['merchant.protocol', 10]],
-      laborer: [['laborer.career', 15], ['laborer.interest', 10]],
+    const openChoices = clanCasteChoices(operation.packageId)
+    for (const id of Object.keys(operation.choices ?? {})) {
+      if (!openChoices.some((choice) => choice.id === id)) throw new Error(`Unknown Clan caste choice: ${id}`)
     }
-    for (const [id, xp] of openChoices[operation.packageId]) {
-      const subject = selected(id)
-      const family = id.endsWith('science') ? 'skill.science' : id.endsWith('technician') ? 'skill.technician' : id.endsWith('career') ? 'skill.career' : id.endsWith('protocol') ? 'skill.protocol' : 'skill.interest'
+    for (const { id, xp, skillId: family } of openChoices) {
+      const subject = resolveClanCasteSubject(family, selected(id))
       const displayName = `${family.slice('skill.'.length).replace(/^./, (c) => c.toUpperCase())}/${subject}`
       award({ type: 'skill', address: { skillId: family, parameter: { kind: 'subskill', value: subject } }, displayName }, xp)
     }
@@ -591,40 +589,13 @@ function applyHomeworldClanPackage(character: CharacterDefinition, operation: Ex
   if (next.clanAffiliationPackageId !== 'homeworld-clan') throw new Error('Specific Clan package requires the committed generic Homeworld Clan package.')
   if (next.clanSubAffiliationId || next.clanPackageHistory?.length) throw new Error('A specific Homeworld Clan package is already committed.')
   const pkg = HOMEWORLD_CLAN_PACKAGES.find((entry) => entry.identity.id === operation.clanId)!
-  const choices = operation.choices ?? {}
-  const selected = (id: string): string => {
-    const value = choices[id]?.trim()
-    if (!value) throw new Error(`Required Homeworld Clan choice is unresolved: ${id}`)
-    return value
-  }
-  const resolvedAwards = [...pkg.fixedAwards]
-  for (const choice of pkg.choices) {
-    if (choice.kind === 'language') {
-      const language = selected(choice.id) as 'Goliath Scorpion Battle Language' | 'Russian'
-      if (!choice.allowedSubjects.includes(language)) throw new Error(`Invalid Homeworld Clan language choice for ${choice.id}: ${language}`)
-      if (language === 'Goliath Scorpion Battle Language' && next.clanCaste?.id !== 'warrior') throw new Error('Goliath Scorpion Battle Language requires the Warrior caste.')
-      next.clanLanguageSelections = [...(next.clanLanguageSelections ?? []), { id: choice.id, language, packageId: `stage0.clan-sub-affiliation.${operation.clanId}`, source: { ...choice.source } }]
-    } else if (choice.kind === 'attribute-allocation') {
-      const positive = selected(`${choice.id}.positive`).toUpperCase()
-      const negative = selected(`${choice.id}.negative`).toUpperCase()
-      if (!ATTRIBUTE_IDS.includes(positive as (typeof ATTRIBUTE_IDS)[number]) || !ATTRIBUTE_IDS.includes(negative as (typeof ATTRIBUTE_IDS)[number]) || positive === negative) throw new Error('Fire Mandrill Attribute choices must be distinct valid Attributes.')
-      resolvedAwards.push({ id: `${choice.id}.positive`, kind: 'attribute', subject: positive, xp: 75, source: choice.source }, { id: `${choice.id}.negative`, kind: 'attribute', subject: negative, xp: -20, source: choice.source })
-    } else if (choice.kind === 'multi-skill') {
-      const first = selected(`${choice.id}.one`)
-      const second = selected(`${choice.id}.two`)
-      if (first === second) throw new Error(`Distinct Skill choices are required for ${choice.id}.`)
-      resolvedAwards.push({ id: `${choice.id}.one`, kind: 'skill', subject: first, xp: choice.xp, source: choice.source }, { id: `${choice.id}.two`, kind: 'skill', subject: second, xp: choice.xp, source: choice.source })
-    } else {
-      const value = selected(choice.id)
-      if (!choice.allowedSubjects.includes(value) && !choice.allowedSubjects.includes('domain.supported-skills')) throw new Error(`Invalid Homeworld Clan choice for ${choice.id}: ${value}`)
-      resolvedAwards.push({ id: choice.id, kind: choice.kind === 'trait' ? 'trait' : 'skill', subject: value, xp: choice.xp, source: choice.source })
-    }
-  }
-  for (const award of resolvedAwards) {
-    if (award.subject.endsWith('/Any') || award.subject === 'Language/Secondary') {
-      const index = resolvedAwards.indexOf(award)
-      resolvedAwards[index] = { ...award, subject: selected(award.id) }
-    }
+  const choices = resolveHomeworldChoices(operation.clanId, next.clanCaste?.id, operation.choices)
+  const resolvedAwards = [...pkg.fixedAwards.filter((award) => !choices.some((choice) => choice.id === award.id)),
+    ...choices.flatMap((choice) => choice.award ? [choice.award] : [])]
+  for (const choice of choices) {
+    if (choice.language) next.clanLanguageSelections = [...(next.clanLanguageSelections ?? []), {
+      id: choice.id, language: choice.language, packageId: `stage0.clan-sub-affiliation.${operation.clanId}`, source: { ...choice.source },
+    }]
   }
   const provenanceId = makeId(undefined, `clan-sub-affiliation-${operation.clanId}`)
   next.provenance.push({ id: provenanceId, kind: 'published', description: `${pkg.identity.displayName} specific Clan package awards`, source: { ...pkg.identity.source } })
@@ -650,7 +621,7 @@ function applyHomeworldClanPackage(character: CharacterDefinition, operation: Ex
     applyDestinationAward(next, destination, award.xp, provenanceId)
   }
   const packageId = `stage0.clan-sub-affiliation.${operation.clanId}`
-  const history: ClanPackageHistoryRecord = { version: 1, transactionId: makeId(undefined, `txn-${packageId}`), characterId: next.id, clanId: operation.clanId, parentAffiliationId: 'affiliation.clan', packageId, status: 'committed', awards: resolvedAwards.map((award) => ({ id: award.id, type: award.kind === 'attribute' ? 'attribute-xp' : award.kind === 'trait' ? 'trait-xp' : 'skill-xp', destination: award.subject, amount: award.xp, packageId, source: { ...award.source } })), choices: Object.entries(choices).map(([id, value]) => ({ id, option: value, resolvedDestination: value, awardId: id, packageId, source: { ...pkg.identity.source }, ...(pkg.choices.some((entry) => entry.id === id && entry.kind === 'language') ? { choiceType: 'language' as const } : {}) })), source: { ...pkg.identity.source }, committedAt: new Date().toISOString() }
+  const history: ClanPackageHistoryRecord = { version: 1, transactionId: makeId(undefined, `txn-${packageId}`), characterId: next.id, clanId: operation.clanId, parentAffiliationId: 'affiliation.clan', packageId, status: 'committed', awards: resolvedAwards.map((award) => ({ id: award.id, type: award.kind === 'attribute' ? 'attribute-xp' : award.kind === 'trait' ? 'trait-xp' : 'skill-xp', destination: award.subject, amount: award.xp, packageId, source: { ...award.source } })), choices: choices.map((choice) => ({ id: choice.id, option: choice.value, resolvedDestination: choice.award?.subject ?? choice.value, awardId: choice.id, packageId, source: { ...(choice.award?.source ?? choice.source) }, ...(choice.language ? { choiceType: 'language' as const } : {}) })), source: { ...pkg.identity.source }, committedAt: new Date().toISOString() }
   next.clanPackageHistory = [history]
   next.clanSubAffiliationId = operation.clanId
   state.selectedModuleIds.push(packageId)
@@ -930,11 +901,12 @@ export function buildLifeModuleTransaction(
 
 /** Builds the complete internal Clan Stage 0 request without exposing it in the UI. */
 export function buildClanStage0Transaction(character: CharacterDefinition, request: ClanStage0Request): LifeModuleTransaction {
+  if (character.clanAffiliationPackageId || character.clanSubAffiliationId || character.clanPackageHistory?.length) throw new Error('A Clan Stage 0 package is already committed.')
   const eligibility = evaluateClanStage0Eligibility(request)
-  if (eligibility.status !== 'eligible' && eligibility.status !== 'mechanically-unsupported') throw new Error(`Clan Stage 0 request is ${eligibility.status}: ${eligibility.reasons.join('; ')}`)
+  const protoMechGate = eligibility.status === 'mechanically-unsupported' && request.warriorIdentity === 'protomech-warrior'
+  if (eligibility.status !== 'eligible' && !protoMechGate) throw new Error(`Clan Stage 0 request is ${eligibility.status}: ${eligibility.reasons.join('; ')}`)
   if (request.category === 'homeworld-clan' && !isHomeworldClanId(request.clanId)) throw new Error('Homeworld Clan requests require a canonical Homeworld Clan identity.')
   if (request.category === 'invading-clan' && !isInvadingClanId(request.clanId)) throw new Error('Invading Clan requests require a canonical Invading Clan identity.')
-  if (character.clanAffiliationPackageId || character.clanSubAffiliationId || character.clanPackageHistory?.length) throw new Error('A Clan Stage 0 package is already committed.')
   if (request.caste === 'warrior' && !request.warriorIdentity) throw new Error('Warrior requests require an explicit Warrior identity.')
   const prepared = structuredClone(character)
   prepared.clanIdentity = clanIdentityState()
@@ -943,11 +915,12 @@ export function buildClanStage0Transaction(character: CharacterDefinition, reque
   if (!prepared.affiliations.some((entry) => entry.affiliationId === 'affiliation.clan')) prepared.affiliations.push({ affiliationId: 'affiliation.clan', role: 'final', provenanceId: 'stage0-clan-foundation' })
   if (request.category === 'invading-clan') prepared.clanSubAffiliationId = request.clanId
   const operations: LifeModuleTransactionOperation[] = [{ kind: 'grant-clan-package', awardId: `stage0.${request.category}`, packageId: request.category === 'homeworld-clan' ? 'homeworld-clan' : 'invading-clan' }]
-  if (request.caste !== 'warrior') operations.push({ kind: 'grant-clan-package', awardId: `stage0.${request.caste}`, packageId: request.caste, choices: request.choices })
+  const owners = clanStage0ChoiceOwners(request.category, request.clanId, request.caste)
+  if (request.caste !== 'warrior') operations.push({ kind: 'grant-clan-package', awardId: `stage0.${request.caste}`, packageId: request.caste, choices: choicesForPackage(owners.caste, request.choices) })
   else if (request.warriorIdentity === 'protomech-warrior') operations.push({ kind: 'grant-clan-package', awardId: 'stage0.aerospace-protomech', packageId: 'aerospace-protomech', warriorIdentity: request.warriorIdentity })
   else if (request.warriorIdentity === 'aerospace-warrior') operations.push({ kind: 'grant-clan-package', awardId: 'stage0.aerospace-warrior', packageId: 'aerospace-protomech', warriorIdentity: request.warriorIdentity })
   else operations.push({ kind: 'grant-clan-package', awardId: 'stage0.warrior-other', packageId: 'warrior-other', warriorIdentity: request.warriorIdentity })
-  if (request.category === 'homeworld-clan') operations.push({ kind: 'grant-homeworld-clan-package', clanId: request.clanId as HomeworldClanId, choices: request.choices })
+  if (request.category === 'homeworld-clan') operations.push({ kind: 'grant-homeworld-clan-package', clanId: request.clanId as HomeworldClanId, choices: choicesForPackage(owners.clan, request.choices) })
   const transaction = buildLifeModuleTransaction(prepared, operations, { provenanceContext: 'cl0-e1-clan-stage0', sourceContext: 'atow-core-corrected-third' })
   ;(transaction as { baseState: CharacterDefinition }).baseState = structuredClone(character)
   return transaction

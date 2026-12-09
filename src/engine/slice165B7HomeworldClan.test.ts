@@ -78,7 +78,7 @@ describe('Alpha Slice 165-B7 atomic Homeworld Clan packages', () => {
 
   it.each([
     ['coyote', { 'coyote.trait': 'Custom Vehicle', 'coyote.survival': 'Survival/Arctic' }],
-    ['fire-mandrill', { 'fire-mandrill.attributes.positive': 'WIL', 'fire-mandrill.attributes.negative': 'CHA', 'fire-mandrill.trait': 'Combat Sense', 'fire-mandrill.skills.one': 'Leadership', 'fire-mandrill.skills.two': 'Perception', 'fire-mandrill.secondary-language': 'Language/Secondary/Japanese' }],
+    ['fire-mandrill', { 'fire-mandrill.attributes.positive': 'DEX', 'fire-mandrill.attributes.negative': 'CHA', 'fire-mandrill.trait': 'Combat Sense', 'fire-mandrill.skills.one': 'Leadership', 'fire-mandrill.skills.two': 'Perception', 'fire-mandrill.secondary-language': 'Language/Secondary/Japanese' }],
     ['star-adder', { 'star-adder.compulsion': 'Compulsion/Adder Arrogance' }],
     ['steel-viper', { 'steel-viper.survival': 'Survival/Arctic' }],
   ] as const)('commits source-supported %s choices atomically and round-trips them', (clanId, choices) => {
