@@ -28,6 +28,7 @@ import { LifeModuleAccumulatedValues, LifeModuleAuditDrawer, LifeModuleDashboard
 import { controlStatus, controlStatusProps } from '../components/controlStatus'
 import { genericPendingAwardsForPhase, lifeModuleStagePresentation, nonControlPendingAwards } from '../components/lifeModulesWizardModel'
 import { Stage0WizardStep } from '../components/Stage0WizardStep'
+import { ClanStage0Selectors, type ClanStage0DraftSelection } from '../components/ClanStage0Selectors'
 import { lifeModulesThemeIdentity, previewStage0Affiliation } from '../components/stage0PreviewModel'
 import { defaultStage3FieldIds, previewSupportedStageModule, stage3FieldSelectionStatus, type SupportedStageModuleId } from '../components/stageModulePreviewModel'
 import { catalogAvailability, catalogAvailabilityLabel } from '../components/catalogAvailability'
@@ -90,6 +91,7 @@ export function LifeModulesScreen({ onSave, initialCharacter = null }: LifeModul
   const [masterSkillFieldGoalId, setMasterSkillFieldGoalId] = useState('')
   const [stage0AffiliationContext, setStage0AffiliationContext] = useState('')
   const [stage0SubAffiliation, setStage0SubAffiliation] = useState('no')
+  const [clanStage0Draft, setClanStage0Draft] = useState<ClanStage0DraftSelection>({ category: '', clanId: '', caste: '', warriorIdentity: '', phenotypeId: '' })
   const [birthAffiliationId, setBirthAffiliationId] = useState('')
   const [affiliationLanguage, setAffiliationLanguage] = useState('')
   const [secondaryLanguage, setSecondaryLanguage] = useState('')
@@ -135,6 +137,7 @@ export function LifeModulesScreen({ onSave, initialCharacter = null }: LifeModul
   const [stasisAnnualFailures, setStasisAnnualFailures] = useState(0)
   const [stasisPower, setStasisPower] = useState<'none' | 'success' | 'failure'>('none')
   const [stasisMedtechMoS, setStasisMedtechMoS] = useState(0)
+  const clanSelectorsEnabled = import.meta.env.DEV && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('clanSelectors') === 'isolated'
 
   function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -755,8 +758,16 @@ export function LifeModulesScreen({ onSave, initialCharacter = null }: LifeModul
                 onOrderSecondaryLanguageChange={setOrderSecondaryLanguage}
                 onOrderTechnicianSubskillChange={setOrderTechnicianSubskill}
                 onApplyUniversal={() => operate(() => applyUniversalStage0(character, stage0AffiliationContext, affiliationLanguage), 'Universal Stage 0 package applied with explicit affiliation context.')}
-                onApplyAffiliation={() => operate(() => applyStage0Affiliation(character, getLifeModuleAffiliationContextByAffiliationId(birthAffiliationId)?.affiliationId === 'affiliation.independent' ? 'stage0.independent' : stage0AffiliationContext, affiliationLanguage, secondaryLanguage, davionNaturalAptitude ? davionNaturalAptitude as 'Protocol' | 'Strategy' : undefined, davionArt || undefined, orderAffiliation, orderNearestStateContext || undefined, orderSecondaryLanguage || undefined, orderTechnicianSubskill || undefined, stage0SubAffiliation, survivalSubject, draconisTraitChoice as 'Pain Resistance' | 'Combat Sense', draconisWeaponChoice as 'Archery' | 'Melee Weapons' | 'Thrown Weapons/Blade', { survival: survivalSubject, language: draconisLanguageSubject, art: draconisArtSubject, protocol: davionNaturalAptitude, ...terranChoices, ...independentChoices }), 'Stage 0 birth, optional sub-affiliation, and optional order affiliation packages applied with explicit choices.')}
+                onApplyAffiliation={() => {
+                  if (clanSelectorsEnabled && clanStage0Draft.category) {
+                    setMessage('Clan selector draft is isolated; no ordinary affiliation package was committed.')
+                    return
+                  }
+                  operate(() => applyStage0Affiliation(character, getLifeModuleAffiliationContextByAffiliationId(birthAffiliationId)?.affiliationId === 'affiliation.independent' ? 'stage0.independent' : stage0AffiliationContext, affiliationLanguage, secondaryLanguage, davionNaturalAptitude ? davionNaturalAptitude as 'Protocol' | 'Strategy' : undefined, davionArt || undefined, orderAffiliation, orderNearestStateContext || undefined, orderSecondaryLanguage || undefined, orderTechnicianSubskill || undefined, stage0SubAffiliation, survivalSubject, draconisTraitChoice as 'Pain Resistance' | 'Combat Sense', draconisWeaponChoice as 'Archery' | 'Melee Weapons' | 'Thrown Weapons/Blade', { survival: survivalSubject, language: draconisLanguageSubject, art: draconisArtSubject, protocol: davionNaturalAptitude, ...terranChoices, ...independentChoices }), 'Stage 0 birth, optional sub-affiliation, and optional order affiliation packages applied with explicit choices.')
+                }}
                 previewFailed={stage0PreviewFailed}
+                clanContinuationBlocked={clanSelectorsEnabled && Boolean(clanStage0Draft.category)}
+                clanSelectors={clanSelectorsEnabled ? <ClanStage0Selectors value={clanStage0Draft} onChange={setClanStage0Draft} testOnly /> : undefined}
                 accumulatedValues={<LifeModuleAccumulatedValues character={character} previewCharacter={activePreview} />}
               />
             )}

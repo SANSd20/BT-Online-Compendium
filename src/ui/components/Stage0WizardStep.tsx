@@ -63,6 +63,8 @@ interface Stage0WizardStepProps {
   onApplyAffiliation: () => void
   accumulatedValues?: ReactNode
   previewFailed?: boolean
+  clanSelectors?: ReactNode
+  clanContinuationBlocked?: boolean
 }
 
 export function Stage0WizardStep(props: Stage0WizardStepProps) {
@@ -148,6 +150,7 @@ export function Stage0WizardStep(props: Stage0WizardStepProps) {
     (draconisSelected ? ['Pain Resistance', 'Combat Sense'].includes(props.draconisTraitChoice ?? 'Pain Resistance') && ['Archery', 'Melee Weapons', 'Thrown Weapons/Blade'].includes(props.draconisWeaponChoice ?? 'Melee Weapons') && (!draconisAzamiSelected || validateOpenSkillSubject(props.survivalSubject).error === null) && (!draconisDieronSelected || (Boolean(props.draconisLanguageSubject?.trim()) && Boolean(props.draconisArtSubject?.trim()))) : capellanSelected ? (capellanSpecialSelected ? Boolean(props.draconisLanguageSubject?.trim()) && (context?.subAffiliationName !== 'Liao Commonality' || ['FedSuns', 'Lyran'].includes(props.davionNaturalAptitude)) && (!['Liao Commonality', 'St. Ives Commonality'].includes(context?.subAffiliationName ?? '') || Boolean(props.draconisArtSubject?.trim())) : secondaryLanguages.includes(props.secondaryLanguage)) : rasalhagueSelected ? Boolean(props.draconisArtSubject?.trim()) && (!rasalhagueExpatriateSelected || (Boolean(props.draconisLanguageSubject?.trim()) && ['Lyran', 'Draconis'].includes(props.draconisTraitChoice ?? ''))) : lyranSelected ? true : fwlSelected ? (getLifeModuleLanguageSelectorOptions('fwl-languages').includes(props.secondaryLanguage) && APPROVED_ART_ANY_SUBJECTS.includes(props.davionArt as (typeof APPROVED_ART_ANY_SUBJECTS)[number])) : independentSelected ? independentChoicesReady : davionSelected && ['Protocol', 'Strategy'].includes(props.davionNaturalAptitude) && (!subSelected || (outbackSelected ? Boolean(props.davionArt.trim()) && props.davionArt !== '__other__' && props.davionArt !== 'Interest/Other' && Boolean(props.survivalSubject.trim()) : draconisMarchSelected ? Boolean(props.davionArt.trim()) && props.davionArt !== '__other__' : capellanMarchSelected ? ['Cantonese', 'German', 'Mandarin Chinese', 'Russian', 'Spanish'].includes(props.davionArt) : APPROVED_ART_ANY_SUBJECTS.includes(props.davionArt as (typeof APPROVED_ART_ANY_SUBJECTS)[number]))) && orderReady
   ))
   const terranAffiliationReady = terranSelected ? terranReady : affiliationReady
+  const continueDisabled = !terranAffiliationReady || props.clanContinuationBlocked === true
   return <div className={`stage0-package-stack${universalComplete ? ' stage0-affiliation-layout' : ''}`}>
     {!universalComplete && <section className="stage0-package-section current" aria-labelledby="stage0-universal-heading">
       <header className="stage0-package-heading">
@@ -326,8 +329,9 @@ export function Stage0WizardStep(props: Stage0WizardStepProps) {
                <small>Characters with this affiliation may not possess Extra Income or Property.</small>
               </> : null}
             </div>
+            {props.clanSelectors}
             <p id={requirementDescriptionId} className="sr-only">Complete each marked required control before continuing. Disabled controls become available after their prerequisite selection.</p>
-            <div className={`stage0-requirements${terranAffiliationReady ? ' ready' : ''}`} role="status">{props.previewFailed ? <p role="alert">The selected Stage 0 choices could not be previewed. Adjust the selections before continuing.</p> : <p>{terranAffiliationReady ? 'Previewing selected Stage 0 choices. Continue to apply them and advance to Stage 1.' : 'Complete each marked required control before continuing.'}</p>}<button className="button" type="button" disabled={!terranAffiliationReady} onClick={props.onApplyAffiliation}>Continue</button></div>
+            <div className={`stage0-requirements${terranAffiliationReady && !props.clanContinuationBlocked ? ' ready' : ''}`} role="status">{props.previewFailed ? <p role="alert">The selected Stage 0 choices could not be previewed. Adjust the selections before continuing.</p> : props.clanContinuationBlocked ? <p>Clan Continue remains unavailable until CL0-E4 supplies the required commitment workflow.</p> : <p>{terranAffiliationReady ? 'Previewing selected Stage 0 choices. Continue to apply them and advance to Stage 1.' : 'Complete each marked required control before continuing.'}</p>}<button className="button" type="button" disabled={continueDisabled} onClick={props.onApplyAffiliation}>Continue</button></div>
           </div>
         : <p className="stage0-package-pending">Complete the legacy compatibility step above to unlock the affiliation package.</p>}
     </section>
