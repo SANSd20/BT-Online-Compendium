@@ -60,7 +60,7 @@ import {
 } from '../domain/finalTouches/rules'
 import { getEquipmentCatalogItem, parseRawEquipmentRating } from '../domain/equipment/catalog'
 import { getPhenotypeDefinition, phenotypeFieldAptitude } from '../domain/character/phenotypes'
-import { CLAN_IDENTITY_ID, isClanBirthOrigin, isClanCasteId, isClanSubAffiliationId, isHomeworldClanId } from '../domain/character/clanIdentity'
+import { CLAN_IDENTITY_ID, isClanBirthOrigin, isClanCasteId, isClanSubAffiliationId, isHomeworldClanId, isInvadingClanId } from '../domain/character/clanIdentity'
 import { validateClanSubAffiliationDraft } from '../domain/character/clanSubAffiliation'
 import { evaluateHomeworldClanEligibility } from '../domain/character/clanEligibility'
 import { validateClanPackageHistory } from '../domain/character/clanPackageHistory'
@@ -124,6 +124,18 @@ export function validateCharacter(character: CharacterDefinition, options: Chara
     }
   }
   for (const message of validateClanPackageHistory(character.clanPackageHistory, character.id)) issues.push(issue('clan.package-history.invalid', 'clanPackageHistory', message))
+  for (const record of character.clanPackageHistory ?? []) {
+    if (!isInvadingClanId(record.clanId)) continue
+    const modules = character.lifeModuleHistory.filter((entry) => entry.moduleId === record.packageId)
+    const module = modules[0]
+    if (character.clanSubAffiliationId !== record.clanId || character.clanAffiliationPackageId !== 'invading-clan' ||
+        !character.lifeModuleHistory.some((entry) => entry.moduleId === 'stage0.clan-package.invading-clan') ||
+        modules.length !== 1 || module?.costXp !== 0 || module.source?.page !== 69 ||
+        module.source?.sourceId !== record.source?.sourceId || module.source?.ruleId !== record.source?.ruleId ||
+        !character.creation.lifeModules?.selectedModuleIds.includes(record.packageId)) {
+      issues.push(issue('clan.package-history.invading-ownership', 'clanPackageHistory', 'Invading Clan package history must match the committed identity, parent package, and zero-cost individual Life Module.'))
+    }
+  }
   if (character.clanCaste) {
     if (!isClanCasteId(character.clanCaste.id) || character.clanCaste.support !== 'unsupported' || !character.clanCaste.source.sourceId) {
       issues.push(issue('clan.caste.invalid', 'clanCaste', 'Clan caste foundation is malformed.'))

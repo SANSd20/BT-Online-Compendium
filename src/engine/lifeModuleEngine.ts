@@ -9,7 +9,8 @@ import type {
   SkillAddress,
   XpAward,
 } from '../domain/character/model'
-import type { ClanPackageHistoryRecord } from '../domain/character/clanPackageHistory'
+import { invadingClanHistoryEntries, type ClanPackageHistoryRecord } from '../domain/character/clanPackageHistory'
+import { resolveInvadingClanPackage } from '../domain/character/invadingClanPackages'
 import type { SourceCitation } from '../domain/rules/model'
 import type { ConditionalLifeModulePackageDefinition, ConditionalPackageDraftState } from '../domain/lifeModules/model'
 import {
@@ -130,6 +131,10 @@ export type LifeModuleTransactionOperation = {
 } | {
   kind: 'grant-homeworld-clan-package'
   clanId: HomeworldClanId
+  choices?: Record<string, string>
+} | {
+  kind: 'grant-invading-clan-package'
+  clanId: InvadingClanId
   choices?: Record<string, string>
 } | {
   kind: 'grant-trueborn-creche'
@@ -539,6 +544,45 @@ function applyClanPackage(character: CharacterDefinition, operation: Extract<Lif
   return next
 }
 
+function applyInvadingClanPackage(character: CharacterDefinition, operation: Extract<LifeModuleTransactionOperation, { kind: 'grant-invading-clan-package' }>): CharacterDefinition {
+  const state = requireLifeModules(character)
+  if (character.clanIdentity?.id !== 'affiliation.clan' || !character.affiliations.some((entry) => entry.affiliationId === 'affiliation.clan')) {
+    throw new Error('Specific Clan package requires the canonical Clan affiliation foundation.')
+  }
+  if (character.clanAffiliationPackageId !== 'invading-clan' || !character.lifeModuleHistory.some((entry) => entry.moduleId === 'stage0.clan-package.invading-clan')) {
+    throw new Error('Specific Clan package requires the committed generic Invading Clan package.')
+  }
+  const individualPrefix = 'stage0.clan-sub-affiliation.'
+  if (character.clanSubAffiliationId || character.clanPackageHistory?.length ||
+      character.lifeModuleHistory.some((entry) => entry.moduleId.startsWith(individualPrefix)) ||
+      state.selectedModuleIds.some((id) => id.startsWith(individualPrefix))) {
+    throw new Error('An individual Clan identity or package already exists. Standalone Invading Clan awards cannot be reapplied or backfilled.')
+  }
+  const resolved = resolveInvadingClanPackage(operation.clanId, operation.choices)
+  const entries = invadingClanHistoryEntries(resolved)
+  const next = structuredClone(character)
+  const committedAt = new Date().toISOString()
+  const provenanceId = makeId(undefined, `clan-sub-affiliation-${operation.clanId}`)
+  const displayName = resolved.pkg.identity.displayName
+  next.provenance.push({ id: provenanceId, kind: 'published', description: `${displayName} specific Clan package awards`, source: { ...entries.source } })
+  for (const award of resolved.awards) applyDestinationAward(next, award.destination, award.xp, provenanceId)
+  next.clanPackageHistory = [{
+    ...entries, version: 1, transactionId: makeId(undefined, `txn-${entries.packageId}`),
+    characterId: next.id, clanId: operation.clanId, parentAffiliationId: 'affiliation.clan', parentPackageId: 'invading-clan',
+    status: 'committed', committedAt,
+  }]
+  next.lifeModuleHistory.push({
+    moduleId: entries.packageId, displayName, stage: 0, costXp: resolved.pkg.moduleCostXp, chronologyYears: 0,
+    selectedAt: committedAt, provenanceIds: [provenanceId], source: { ...entries.source },
+    notes: ['Internal specific Clan transaction; player-facing Clan creation remains unsupported.'],
+  })
+  requireLifeModules(next).selectedModuleIds.push(entries.packageId)
+  next.clanSubAffiliationId = operation.clanId
+  next.xp.creation.allocated = calculateLedgerXp(next)
+  next.updatedAt = committedAt
+  return next
+}
+
 function applyHomeworldClanPackage(character: CharacterDefinition, operation: Extract<LifeModuleTransactionOperation, { kind: 'grant-homeworld-clan-package' }>): CharacterDefinition {
   const next = structuredClone(character)
   const state = requireLifeModules(next)
@@ -830,6 +874,11 @@ export function buildLifeModuleTransaction(
     }
   if (operation.kind === 'grant-clan-package') {
       try { transaction.prospectiveState = applyClanPackage(transaction.prospectiveState!, operation) }
+      catch (error) { transaction.errors.push({ kind: 'invalid-operation', operationIndex, message: error instanceof Error ? error.message : String(error) }) }
+      continue
+    }
+    if (operation.kind === 'grant-invading-clan-package') {
+      try { transaction.prospectiveState = applyInvadingClanPackage(transaction.prospectiveState!, operation) }
       catch (error) { transaction.errors.push({ kind: 'invalid-operation', operationIndex, message: error instanceof Error ? error.message : String(error) }) }
       continue
     }

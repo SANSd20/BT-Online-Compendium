@@ -1,5 +1,6 @@
 import type { SourceCitation } from '../rules/model'
-import { isHomeworldClanId, type HomeworldClanId } from './clanIdentity'
+import { isClanSubAffiliationId, isInvadingClanId, type ClanSubAffiliationId } from './clanIdentity'
+import { resolveInvadingClanPackage } from './invadingClanPackages'
 import { HOMEWORLD_CLAN_PACKAGES } from './clanPackages'
 import { resolveClanDestination } from './clanDestinations'
 
@@ -31,8 +32,9 @@ export interface ClanPackageHistoryRecord {
   version: 1
   transactionId: string
   characterId: string
-  clanId: HomeworldClanId
+  clanId: ClanSubAffiliationId
   parentAffiliationId: 'affiliation.clan'
+  parentPackageId?: 'invading-clan'
   packageId: string
   status: ClanHistoryStatus
   awards: ClanHistoryAward[]
@@ -41,8 +43,56 @@ export interface ClanPackageHistoryRecord {
   committedAt: string
 }
 
-export function clanPackageHistoryPackageId(clanId: HomeworldClanId): string {
+export function clanPackageHistoryPackageId(clanId: ClanSubAffiliationId): string {
   return `stage0.clan-sub-affiliation.${clanId}`
+}
+
+export function invadingClanHistoryEntries(resolved: ReturnType<typeof resolveInvadingClanPackage>) {
+  const { pkg, awards, selected } = resolved
+  const packageId = clanPackageHistoryPackageId(pkg.identity.id)
+  const source = pkg.identity.source
+  const historyAwards: ClanHistoryAward[] = awards.map(({ id, xp, destination }) => ({
+    id, amount: xp, packageId, source: { ...source },
+    type: destination.type === 'attribute' ? 'attribute-xp' : destination.type === 'trait' ? 'trait-xp' : 'skill-xp',
+    destination: destination.type === 'attribute' ? destination.attributeId : destination.displayName,
+  }))
+  const historyChoices: ClanHistoryChoice[] = selected.map(({ id }) => {
+    const destination = historyAwards.find((award) => award.id === id)!.destination
+    return { id, option: destination, resolvedDestination: destination, awardId: id, packageId, source: { ...source } }
+  })
+  return { packageId, source, awards: historyAwards, choices: historyChoices }
+}
+
+function sameSource(actual: SourceCitation | undefined, expected: SourceCitation): boolean {
+  return actual?.sourceId === expected.sourceId && actual.edition === expected.edition
+    && actual.page === expected.page && actual.ruleId === expected.ruleId
+}
+
+function validateInvadingClanHistory(record: ClanPackageHistoryRecord, path: string): string[] {
+  if (!isInvadingClanId(record.clanId)) return []
+  const issues: string[] = []
+  try {
+    const choices = record.choices ?? []
+    const awards = record.awards ?? []
+    const expected = invadingClanHistoryEntries(resolveInvadingClanPackage(record.clanId, Object.fromEntries(choices.map(({ id, option }) => [id, option]))))
+    if (record.parentPackageId !== 'invading-clan' || !sameSource(record.source, expected.source)) {
+      issues.push(`${path} has an invalid Invading Clan parent package or printed-row provenance.`)
+    }
+    if (awards.length !== expected.awards.length || expected.awards.some((award) => {
+      const actual = awards.find((entry) => entry.id === award.id)
+      return !actual || actual.type !== award.type || actual.amount !== award.amount || actual.destination !== award.destination
+        || actual.packageId !== award.packageId || !sameSource(actual.source, award.source)
+    })) issues.push(`${path} does not match the source-defined Invading Clan awards.`)
+    if (choices.length !== expected.choices.length || expected.choices.some((choice) => {
+      const actual = choices.find((entry) => entry.id === choice.id)
+      return !actual || actual.choiceType !== undefined || actual.option !== choice.option
+        || actual.resolvedDestination !== choice.resolvedDestination || actual.awardId !== choice.awardId
+        || actual.packageId !== choice.packageId || !sameSource(actual.source, choice.source)
+    })) issues.push(`${path} does not match the consumed Invading Clan choices.`)
+  } catch {
+    issues.push(`${path} has invalid or incomplete Invading Clan choices.`)
+  }
+  return issues
 }
 
 export function validateClanPackageHistory(
@@ -58,13 +108,17 @@ export function validateClanPackageHistory(
     const path = `clanPackageHistory.${index}`
     if (record.version !== 1 || record.status !== 'committed' || !record.transactionId || !record.characterId || !record.committedAt) issues.push(`${path} has an invalid commitment identity or status.`)
     if (characterId !== undefined && record.characterId !== characterId) issues.push(`${path} belongs to a different character.`)
-    if (!isHomeworldClanId(record.clanId) || record.parentAffiliationId !== 'affiliation.clan') issues.push(`${path} has an invalid Clan identity or parent affiliation.`)
-    const expectedPackageId = isHomeworldClanId(record.clanId) ? clanPackageHistoryPackageId(record.clanId) : ''
+    if (!isClanSubAffiliationId(record.clanId) || record.parentAffiliationId !== 'affiliation.clan') issues.push(`${path} has an invalid Clan identity or parent affiliation.`)
+    const expectedPackageId = isClanSubAffiliationId(record.clanId) ? clanPackageHistoryPackageId(record.clanId) : ''
     if (record.packageId !== expectedPackageId || packageIds.has(record.packageId)) issues.push(`${path} has a duplicate or invalid package identity.`)
     packageIds.add(record.packageId)
     if (transactionIds.has(record.transactionId)) issues.push(`${path} duplicates transaction identity ${record.transactionId}.`)
     transactionIds.add(record.transactionId)
     if (!record.source?.sourceId) issues.push(`${path} is missing source provenance.`)
+    if (isInvadingClanId(record.clanId)) {
+      issues.push(...validateInvadingClanHistory(record, path))
+      continue
+    }
     const catalog = HOMEWORLD_CLAN_PACKAGES.find((pkg) => pkg.identity.id === record.clanId)
     for (const [awardIndex, award] of (record.awards ?? []).entries()) {
       const awardPath = `${path}.awards.${awardIndex}`
@@ -89,7 +143,13 @@ export function validateClanPackageHistory(
       if (choice.choiceType === 'language' && !catalog?.choices.some((item) => item.id === choice.id && item.kind === 'language')) issues.push(`${choicePath} references an invalid language choice.`)
     }
   }
-  if (history.filter((record) => record.clanId && record.packageId).length > 1) issues.push('Only one specific Homeworld Clan package may be committed per character.')
+  const specificPackages = history.filter((record) => record.clanId && record.packageId)
+  if (specificPackages.length > 1) {
+    const homeworldOnly = specificPackages.every((record) => !isInvadingClanId(record.clanId))
+    issues.push(homeworldOnly
+      ? 'Only one specific Homeworld Clan package may be committed per character.'
+      : 'Only one specific Clan package may be committed per character.')
+  }
   return issues
 }
 

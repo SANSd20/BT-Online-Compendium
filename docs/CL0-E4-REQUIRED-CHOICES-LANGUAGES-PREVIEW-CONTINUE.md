@@ -64,3 +64,37 @@ The sequence is R2A source corrections and language ownership, R2B individual In
 ### R2A verification
 
 Focused verification passed **158 tests across 11 files**, covering both parent contexts, implicit and explicit English, rejection of Russian and other alternatives without mutation, no duplicate resolution, existing Homeworld language ownership, and ordinary and Order regressions. Exact `npm run check` passed lint, **762 tests across 121 files**, and its production build. A separate `npm run build` passed. Full `npm run test:integration` passed **27 tests across four files**. The actual built app at `/BT-Online-Compendium/` excluded Clan options and selectors with and without `?clanSelectors=isolated`; the favicon returned HTTP 200. `git diff --check` passed. The local production inspection did not involve a deployment.
+
+## R2A formal closure
+
+ATOW Dev 3 formally accepted and closed R2A at ACC commit `2f68c9dab8e156b70201d47c5f53ed7638921996`, tree `e6b9449693fb959bfbb078bc4b711036d7ca2b7f`. GitHub Actions run [48215007446](https://github.com/SANSd20/BT-Online-Compendium/actions/runs/48215007446) built and deployed successfully. Windows Local Work automated live verification remained DNS-blocked. The user manually confirmed all six live checks and approved formal closure. Those checks remain accepted.
+
+## R2B standalone individual Invading Clan packages
+
+The source is the Corrected Third Printing, printed p. 69 (PDF p. 71), checked in R1 and corrected in the R2A audits. The workspace PDF and 17 November 2024 v4.0 errata matched the source hashes recorded in R2A. No applicable erratum changes these rows. The signed awards below are individual package awards. The parent cost remains 75 XP, and individual packages have zero additional module cost.
+
+| Clan | Attributes | Traits | Skills and choices |
+| --- | --- | --- | --- |
+| Diamond Shark | STR -45, INT +25, EDG -50 | Connections +25, Equipped +25, Wealth +30 | Negotiation +20, Perception +10, Protocol/Diamond Shark +10 |
+| Ghost Bear | STR +25, BOD +25 | Compulsion/Hate Hell's Horses -25, Exceptional Attribute/STR +50, Slow Learner -50 | One concrete Art subject +10, Protocol/Ghost Bear +10, Streetwise/Rasalhague +5 |
+| Hell's Horses | STR +25, BOD +25 | Compulsion/Hate Ghost Bears -25, Introvert -30 | Melee Weapons +10, Navigation/Ground +15, Protocol/Hell's Horses +15, Survival/Desert +15 |
+| Jade Falcon | WIL +25 | Compulsion/Falcon Pride -75, Compulsion/Hate Steel Vipers -50, Reputation +100 | Acting +10, Martial Arts +15, Protocol/Jade Falcon +15, Survival/Forests +10 |
+| Nova Cat | EDG +120 | Enemy/The Clans -100, Enemy/Draconis Combine -50, Equipped +50, Reputation -100, Sixth Sense +100 | Interest/Nova Cat Vision Quest +10, Language/Japanese +5, Protocol/Draconis Combine +5, Protocol/Nova Cat +10 |
+| Snow Raven | INT +20 | Compulsion/Raven Pride -50, Connections +50 | Negotiation +10, Protocol/Snow Raven +10, Zero-G Operations +10 |
+| Wolf, including Wolf-in-Exile | INT +25, WIL +25 | Compulsion/Wolf Pride -50, Equipped +50, Enemy -100, Reputation +70 | Protocol/Wolf +10. Choose two distinct listed options at +10 each from Interest/Any, Leadership, Negotiation, Perception, and Strategy. Resolve a concrete Interest subject if chosen. |
+
+The internal `grant-invading-clan-package` operation requires the canonical Clan foundation and committed Invading parent. It resolves package-owned choices before applying awards. `ghost-bear.art` uses `Art/<subject>`; `wolf.skills.one` and `wolf.skills.two` use the printed list, with `Interest/<subject>` as a single option. Existing open-subject validation normalizes concrete Art and Interest text. Missing, foreign, excess, unresolved Any, and duplicate listed choices fail.
+
+The standalone operation uses the existing atomic transaction and writes the individual identity after signed ledger awards and history are constructed. Invading history preserves the existing version-1 envelope, adds explicit Invading parent ownership, and contains printed-row provenance and only consumed choices. The existing internal JSON gate remains in place. Identity-only records remain readable internally with no migration or award backfill. The executor rejects pre-existing individual identities, history, or individual module markers. Existing Homeworld history validation remains on its established path. Nova Cat's Japanese +5 is an individual Skill award; the Universal grants still produce English 40 XP.
+
+### Verification
+
+The standalone package file passed **24/24** tests. Focused verification passed **119/119 across 16 files**, including identity, destinations, Homeworld, history, codec, parent-language, existing Clan transaction and eligibility, caste, Phenotype, and wizard checks. Exact `npm run check` passed lint, **786/786 unit tests across 122 files**, and production build. Separate `npm run build` passed. Full `npm run test:integration` passed **27/27 across four files**. The isolated Clan browser suite passed **2/2** and confirmed Continue remains disabled. In the built app at `/BT-Online-Compendium/`, both normal and query routes excluded Clan options and selectors, kept Independent and the ComStar/WoB lifecycle available, and served the favicon with HTTP 200. `git diff --check` passed. No deployment was performed.
+
+### Remaining corrective phases
+
+R2C owns shared choice discovery, validation, forwarding, and provenance ownership across packages. R2D owns expanded Warrior, Phenotype, and birth-origin eligibility, including unresolved combinations. R2E owns wiring these standalone operations into the unified Clan Stage 0 transaction. Existing Homeworld choices, Fire Mandrill language and Goliath Scorpion metadata, independent ordinary Aerospace, CL0-D-EX01, and deferred chronology remain outside these R2B changes. The unified Clan builder does not invoke the new operation. Clan Continue and public Clan creation remain disabled, and player-facing E4 remains paused.
+
+### Next rollout queue
+
+**UI-01 — Duplicate No Sub-affiliation. APPROVED — QUEUED FOR NEXT ROLLOUT.** Free Worlds League was observed to show both “No Sub-affiliation” and “No sub-affiliation”; Federated Suns showed one. The approved future correction is exactly one “No Sub-affiliation” option, with standardized capitalization, first in every applicable ordinary affiliation dropdown. Preserve actual sub-affiliation options and the full parent affiliation cost when no sub-affiliation is selected. Verify every ordinary affiliation dropdown. The cause remains unestablished. UI-01 was neither investigated nor implemented during R2B.
