@@ -127,13 +127,14 @@ describe('R2E unified Warrior and canonical Phenotype routes', () => {
     expect(base).toEqual(original)
   })
 
-  it('round-trips a legacy identity-only record without granting its individual package', () => {
+  it('rejects a legacy identity-only record without granting its individual package', () => {
     const legacy = createLifeModuleCharacter('Legacy Invading identity')
     legacy.clanIdentity = clanIdentityState()
     legacy.clanSubAffiliationId = 'snow-raven'
-    const restored = decodeCharacter(encodeCharacter(legacy), { allowInternalClanRecord: true })
-    expect(restored).toEqual(legacy)
-    expect(validateCharacter(restored).issues).toContainEqual(expect.objectContaining({ id: 'clan.sub-affiliation.identity-only', severity: 'warning' }))
-    expect(() => applyClanStage0Affiliation(restored, { ...warriorOther, category: 'invading-clan', clanId: 'snow-raven' })).toThrow('cannot be reapplied or backfilled')
+    const original = structuredClone(legacy)
+    expect(() => decodeCharacter(encodeCharacter(legacy), { allowInternalClanRecord: true })).toThrow('Completed Clan Stage 0 requires canonical')
+    expect(legacy).toEqual(original)
+    expect(validateCharacter(legacy).issues).toContainEqual(expect.objectContaining({ id: 'clan.sub-affiliation.identity-only', severity: 'warning' }))
+    expect(() => applyClanStage0Affiliation(legacy, { ...warriorOther, category: 'invading-clan', clanId: 'snow-raven' })).toThrow('cannot be reapplied or backfilled')
   })
 })

@@ -9,7 +9,7 @@ import type {
   SkillAddress,
   XpAward,
 } from '../domain/character/model'
-import { invadingClanHistoryEntries, type ClanPackageHistoryRecord } from '../domain/character/clanPackageHistory'
+import { invadingClanHistoryEntries, resolveHomeworldClanHistory, type ClanPackageHistoryRecord } from '../domain/character/clanPackageHistory'
 import { resolveInvadingClanPackage } from '../domain/character/invadingClanPackages'
 import type { SourceCitation } from '../domain/rules/model'
 import type { ConditionalLifeModulePackageDefinition, ConditionalPackageDraftState } from '../domain/lifeModules/model'
@@ -60,13 +60,14 @@ import { CLAN_AFFILIATION_PACKAGES, CLAN_CASTE_PACKAGES, type ClanAffiliationPac
 import { clanWarriorStage3Bypass, evaluateClanStage4Eligibility, CLAN_STAGE4_ELIGIBILITY_RULES } from '../domain/lifeModules/clanStage4Eligibility'
 import { CLAN_AFFILIATION_CONTEXTS, getClanAffiliationContext } from '../domain/lifeModules/affiliations'
 import { attributeLegality } from '../domain/character/attributeLegality'
-import { clanBirthOriginState, clanCasteState, clanFieldAptitudeState, clanIdentityState, isClanBirthOrigin, isClanWarriorIdentity, isHomeworldClanId, isInvadingClanId, type ClanWarriorIdentity, type HomeworldClanId, type InvadingClanId } from '../domain/character/clanIdentity'
+import { clanBirthOriginState, clanCasteState, clanFieldAptitudeState, clanIdentityState, isClanBirthOrigin, isClanWarriorIdentity, isHomeworldClanId, isInvadingClanId, type HomeworldClanId, type InvadingClanId } from '../domain/character/clanIdentity'
 import { CLAN_PHENOTYPE_SOURCE, getPhenotypeDefinition, NORMAL_HUMAN_PHENOTYPE_ID, phenotypeGrantedTraitPoints, phenotypeTraitGrant } from '../domain/character/phenotypes'
-import { evaluateClanStage0Eligibility, type ClanStage0EligibilityRequest } from '../domain/character/clanStage0Eligibility'
+import { CLAN_WARRIOR_PACKAGE_IDS, resolveClanParentOrCasteAwards } from '../domain/character/clanParentOrCasteAwards'
+import { clanTraitRestriction } from '../domain/character/clanStage0Integrity'
+import { clanUniversalIntegrityIssue } from '../domain/character/clanUniversalIntegrity'
+import { evaluateClanStage0Eligibility, type ClanStage0EligibilityRequest, type ClanStage0EligibilityResult } from '../domain/character/clanStage0Eligibility'
 import { clanWarriorEligibility } from '../domain/character/clanWarriorEligibility'
-import { clanCasteChoices, clanStage0ChoiceOwners, choicesForPackage, resolveClanCasteSubject, resolveHomeworldChoices } from '../domain/character/clanChoiceOwnership'
-import { HOMEWORLD_CLAN_PACKAGES } from '../domain/character/clanPackages'
-import { resolveClanDestination } from '../domain/character/clanDestinations'
+import { clanStage0ChoiceOwners, choicesForPackage } from '../domain/character/clanChoiceOwnership'
 import { evaluateDurationEligibility } from '../domain/character/chronology'
 import { capellanCitizenshipEligibility } from '../domain/lifeModules/capellanRestrictions'
 import { reevaluateDeferredEligibility, setDeferredEligibility, hasIneligibleDeferredEligibility, type DeferredEligibilityRecord } from '../domain/character/deferredEligibility'
@@ -443,91 +444,8 @@ function applyClanPackage(character: CharacterDefinition, operation: Extract<Lif
   const source = { ...(affiliation ?? caste)!.source }
   const provenanceId = makeId(undefined, `clan-package-${operation.packageId}`)
   next.provenance.push({ id: provenanceId, kind: 'published', description: `${(affiliation ?? caste)!.displayName} package awards`, source })
-  const award = (destination: LifeModuleDestination, xp: number) => applyDestinationAward(next, destination, xp, provenanceId)
-  const consumedChoices: string[] = []
-  if (operation.packageId === 'invading-clan') {
-    award({ type: 'trait', traitId: 'trait.compulsion', displayName: 'Compulsion/Arrogance', parameters: { compulsion: 'Arrogance' } }, -50)
-    award({ type: 'trait', traitId: 'trait.compulsion', displayName: 'Compulsion/Distrust of Inner Sphere', parameters: { compulsion: 'Distrust of Inner Sphere' } }, -100)
-    award({ type: 'skill', address: { skillId: 'skill.interest', parameter: { kind: 'subskill', value: 'Clan Remembrance' } }, displayName: 'Interest/Clan Remembrance' }, 25)
-    award({ type: 'skill', address: { skillId: 'skill.protocol', parameter: { kind: 'subskill', value: 'Clan' } }, displayName: 'Protocol/Clan' }, 25)
-  } else if (operation.packageId === 'homeworld-clan') {
-    award({ type: 'trait', traitId: 'trait.compulsion', displayName: 'Compulsion/Distrust of Inner Sphere', parameters: { compulsion: 'Distrust of Inner Sphere' } }, -100)
-    award({ type: 'trait', traitId: 'trait.compulsion', displayName: 'Compulsion/Hate Invading Clans', parameters: { compulsion: 'Hate Invading Clans' } }, -100)
-    award({ type: 'skill', address: { skillId: 'skill.interest', parameter: { kind: 'subskill', value: 'Clan Remembrance' } }, displayName: 'Interest/Clan Remembrance' }, 25)
-    award({ type: 'skill', address: { skillId: 'skill.protocol', parameter: { kind: 'subskill', value: 'Clan' } }, displayName: 'Protocol/Clan' }, 25)
-  } else if (operation.packageId === 'mechwarrior') {
-    award({ type: 'attribute', attributeId: 'DEX' }, 75)
-    award({ type: 'attribute', attributeId: 'RFL' }, 75)
-    award({ type: 'attribute', attributeId: 'WIL' }, 75)
-    award({ type: 'attribute', attributeId: 'CHA' }, -25)
-    award({ type: 'attribute', attributeId: 'EDG' }, -50)
-    award({ type: 'trait', traitId: 'trait.fit', displayName: 'Fit' }, 25)
-    award({ type: 'trait', traitId: 'trait.impatient', displayName: 'Impatient' }, -50)
-  } else if (operation.packageId === 'scientist' || operation.packageId === 'technician' || operation.packageId === 'merchant' || operation.packageId === 'laborer') {
-    const choices = operation.choices ?? {}
-    const selected = (id: string): string => {
-      const value = choices[id]?.trim()
-      if (!value) throw new Error(`Required Clan caste choice is unresolved: ${id}`)
-      return value
-    }
-    const casteAwards: Record<string, readonly [LifeModuleDestination, number][]> = {
-      scientist: [
-        [{ type: 'attribute', attributeId: 'STR' }, -50], [{ type: 'attribute', attributeId: 'INT' }, 100],
-        [{ type: 'trait', traitId: 'trait.compulsion', displayName: 'Compulsion/Arrogance', parameters: { compulsion: 'Arrogance' } }, -25],
-        [{ type: 'trait', traitId: 'trait.patient', displayName: 'Patient' }, 100], [{ type: 'trait', traitId: 'trait.reputation', displayName: 'Reputation' }, -25],
-      ],
-      technician: [
-        [{ type: 'attribute', attributeId: 'DEX' }, 100], [{ type: 'attribute', attributeId: 'INT' }, 20], [{ type: 'attribute', attributeId: 'CHA' }, -50],
-        [{ type: 'trait', traitId: 'trait.patient', displayName: 'Patient' }, 100], [{ type: 'trait', traitId: 'trait.reputation', displayName: 'Reputation' }, -75],
-      ],
-      merchant: [
-        [{ type: 'attribute', attributeId: 'BOD' }, -50], [{ type: 'attribute', attributeId: 'INT' }, 25], [{ type: 'attribute', attributeId: 'CHA' }, 75],
-        [{ type: 'trait', traitId: 'trait.gregarious', displayName: 'Gregarious' }, 100], [{ type: 'trait', traitId: 'trait.reputation', displayName: 'Reputation' }, -75],
-        [{ type: 'skill', address: { skillId: 'skill.appraisal' }, displayName: 'Appraisal' }, 10], [{ type: 'skill', address: { skillId: 'skill.negotiation' }, displayName: 'Negotiation' }, 15], [{ type: 'skill', address: { skillId: 'skill.streetwise', parameter: { kind: 'subskill', value: 'Clan' } }, displayName: 'Streetwise/Clan' }, 15],
-      ],
-      laborer: [
-        [{ type: 'attribute', attributeId: 'BOD' }, 100], [{ type: 'attribute', attributeId: 'STR' }, 125], [{ type: 'attribute', attributeId: 'DEX' }, 50], [{ type: 'attribute', attributeId: 'RFL' }, 50], [{ type: 'attribute', attributeId: 'INT' }, -50], [{ type: 'attribute', attributeId: 'CHA' }, -50],
-        [{ type: 'trait', traitId: 'trait.reputation', displayName: 'Reputation' }, -125],
-      ],
-    }
-    for (const [destination, xp] of casteAwards[operation.packageId]) award(destination, xp)
-    const openChoices = clanCasteChoices(operation.packageId)
-    for (const id of Object.keys(operation.choices ?? {})) {
-      if (!openChoices.some((choice) => choice.id === id)) throw new Error(`Unknown Clan caste choice: ${id}`)
-    }
-    for (const { id, xp, skillId: family } of openChoices) {
-      const subject = resolveClanCasteSubject(family, selected(id))
-      const displayName = `${family.slice('skill.'.length).replace(/^./, (c) => c.toUpperCase())}/${subject}`
-      award({ type: 'skill', address: { skillId: family, parameter: { kind: 'subskill', value: subject } }, displayName }, xp)
-      consumedChoices.push(`${id} → ${displayName} (+${xp} XP)`)
-    }
-  } else if (operation.packageId === 'elemental' || operation.packageId === 'elemental-advanced' || operation.packageId === 'aerospace-naval' || operation.packageId === 'aerospace-protomech' || operation.packageId === 'warrior-other') {
-    const awards: Record<string, readonly [LifeModuleDestination, number][]> = {
-      elemental: [
-        [{ type: 'attribute', attributeId: 'BOD' }, 125], [{ type: 'attribute', attributeId: 'STR' }, 125], [{ type: 'attribute', attributeId: 'DEX' }, -75], [{ type: 'attribute', attributeId: 'CHA' }, -75],
-        [{ type: 'skill', address: { skillId: 'skill.martial-arts' }, displayName: 'Martial Arts' }, 25],
-      ],
-      'elemental-advanced': [
-        [{ type: 'attribute', attributeId: 'BOD' }, 200], [{ type: 'attribute', attributeId: 'STR' }, 175], [{ type: 'attribute', attributeId: 'DEX' }, -100], [{ type: 'attribute', attributeId: 'RFL' }, -75], [{ type: 'attribute', attributeId: 'CHA' }, -100], [{ type: 'attribute', attributeId: 'EDG' }, -100],
-        [{ type: 'trait', traitId: 'trait.patient', displayName: 'Patient' }, 25], [{ type: 'trait', traitId: 'trait.reputation', displayName: 'Reputation' }, 100],
-      ],
-      'aerospace-naval': [
-        [{ type: 'attribute', attributeId: 'BOD' }, -50], [{ type: 'attribute', attributeId: 'STR' }, -50], [{ type: 'attribute', attributeId: 'DEX' }, 125], [{ type: 'attribute', attributeId: 'RFL' }, 125], [{ type: 'attribute', attributeId: 'INT' }, 50], [{ type: 'attribute', attributeId: 'CHA' }, -25], [{ type: 'attribute', attributeId: 'EDG' }, -100],
-        [{ type: 'trait', traitId: 'trait.compulsion', displayName: 'Compulsion/Arrogance', parameters: { compulsion: 'Arrogance' } }, -100], [{ type: 'trait', traitId: 'trait.patient', displayName: 'Patient' }, 75], [{ type: 'trait', traitId: 'trait.reputation', displayName: 'Reputation' }, 75],
-      ],
-      'aerospace-protomech': [
-        [{ type: 'attribute', attributeId: 'BOD' }, -50], [{ type: 'attribute', attributeId: 'STR' }, -50], [{ type: 'attribute', attributeId: 'DEX' }, 150], [{ type: 'attribute', attributeId: 'RFL' }, 150], [{ type: 'attribute', attributeId: 'CHA' }, -25], [{ type: 'attribute', attributeId: 'EDG' }, -25],
-        [{ type: 'trait', traitId: 'trait.fit', displayName: 'Fit' }, 25], [{ type: 'trait', traitId: 'trait.impatient', displayName: 'Impatient' }, -50],
-      ],
-      'warrior-other': [
-        [{ type: 'attribute', attributeId: 'BOD' }, 75], [{ type: 'attribute', attributeId: 'STR' }, 50], [{ type: 'attribute', attributeId: 'DEX' }, 50], [{ type: 'attribute', attributeId: 'RFL' }, 50], [{ type: 'attribute', attributeId: 'CHA' }, -25],
-        [{ type: 'trait', traitId: 'trait.reputation', displayName: 'Reputation' }, -75],
-      ],
-    }
-    for (const [destination, xp] of awards[operation.packageId]) award(destination, xp)
-  } else {
-    throw new Error(`Caste package awards require a source-defined concrete choice bundle: ${operation.packageId}`)
-  }
+  const { awards, consumedChoices } = resolveClanParentOrCasteAwards(operation)
+  for (const [destination, xp] of awards) applyDestinationAward(next, destination, xp, provenanceId)
   state.moduleXp.spent += cost
   state.moduleXp.remaining -= cost
   next.lifeModuleHistory.push({ moduleId: `stage0.clan-package.${operation.packageId}`, displayName: (affiliation ?? caste)!.displayName, stage: 0, costXp: cost, chronologyYears: 0, selectedAt: new Date().toISOString(), provenanceIds: [provenanceId], source, notes: ['Internal Clan package award integration; Clan creation remains player-facing unsupported.', ...consumedChoices] })
@@ -614,10 +532,8 @@ function applyHomeworldClanPackage(character: CharacterDefinition, operation: Ex
   if (next.clanIdentity?.id !== 'affiliation.clan' || !next.affiliations.some((entry) => entry.affiliationId === 'affiliation.clan')) throw new Error('Specific Clan package requires the canonical Clan affiliation foundation.')
   if (next.clanAffiliationPackageId !== 'homeworld-clan') throw new Error('Specific Clan package requires the committed generic Homeworld Clan package.')
   if (next.clanSubAffiliationId || next.clanPackageHistory?.length) throw new Error('A specific Homeworld Clan package is already committed.')
-  const pkg = HOMEWORLD_CLAN_PACKAGES.find((entry) => entry.identity.id === operation.clanId)!
-  const choices = resolveHomeworldChoices(operation.clanId, next.clanCaste?.id, operation.choices)
-  const resolvedAwards = [...pkg.fixedAwards.filter((award) => !choices.some((choice) => choice.id === award.id)),
-    ...choices.flatMap((choice) => choice.award ? [choice.award] : [])]
+  const { pkg, choices, destinations, packageId, history: expected } =
+    resolveHomeworldClanHistory(operation.clanId, next.clanCaste?.id, operation.choices)
   for (const choice of choices) {
     if (choice.language) next.clanLanguageSelections = [...(next.clanLanguageSelections ?? []), {
       id: choice.id, language: choice.language, packageId: `stage0.clan-sub-affiliation.${operation.clanId}`, source: { ...choice.source },
@@ -625,29 +541,12 @@ function applyHomeworldClanPackage(character: CharacterDefinition, operation: Ex
   }
   const provenanceId = makeId(undefined, `clan-sub-affiliation-${operation.clanId}`)
   next.provenance.push({ id: provenanceId, kind: 'published', description: `${pkg.identity.displayName} specific Clan package awards`, source: { ...pkg.identity.source } })
-  for (const award of resolvedAwards) {
-    const resolved = resolveClanDestination(award.subject)
-    if (resolved.status !== 'SUPPORTED_CONCRETE' || !resolved.canonicalId) throw new Error(`Specific Clan package award has an unresolved destination: ${award.subject}`)
-    const destination: LifeModuleDestination = award.kind === 'attribute' && resolved.canonicalId.startsWith('attribute.')
-      ? { type: 'attribute', attributeId: resolved.canonicalId.slice('attribute.'.length).toUpperCase() }
-      : award.kind === 'trait' && resolved.family === 'trait'
-        ? {
-            type: 'trait', traitId: resolved.canonicalId, displayName: award.subject,
-            parameters: resolved.subject
-              ? resolved.canonicalId === 'trait.compulsion'
-                ? { compulsion: resolved.subject }
-                : resolved.canonicalId === 'trait.exceptional-attribute'
-                  ? { attribute: resolved.subject }
-                  : { subject: resolved.subject }
-              : {},
-          }
-        : award.kind === 'skill' && (resolved.family === 'skill' || resolved.family === 'language')
-          ? { type: 'skill', address: { skillId: resolved.canonicalId, ...(resolved.subject ? { parameter: { kind: 'subskill', value: resolved.subject } } : {}) }, displayName: award.subject }
-          : (() => { throw new Error(`Specific Clan package award destination type does not match ${award.kind}: ${award.subject}`) })()
-    applyDestinationAward(next, destination, award.xp, provenanceId)
+  for (const { destination, xp } of destinations) applyDestinationAward(next, destination, xp, provenanceId)
+  const history: ClanPackageHistoryRecord = {
+    ...expected, version: 1, transactionId: makeId(undefined, `txn-${packageId}`), characterId: next.id,
+    clanId: operation.clanId, parentAffiliationId: 'affiliation.clan', packageId, status: 'committed',
+    committedAt: new Date().toISOString(),
   }
-  const packageId = `stage0.clan-sub-affiliation.${operation.clanId}`
-  const history: ClanPackageHistoryRecord = { version: 1, transactionId: makeId(undefined, `txn-${packageId}`), characterId: next.id, clanId: operation.clanId, parentAffiliationId: 'affiliation.clan', packageId, status: 'committed', awards: resolvedAwards.map((award) => ({ id: award.id, type: award.kind === 'attribute' ? 'attribute-xp' : award.kind === 'trait' ? 'trait-xp' : 'skill-xp', destination: award.subject, amount: award.xp, packageId, source: { ...award.source } })), choices: choices.map((choice) => ({ id: choice.id, option: choice.value, resolvedDestination: choice.award?.subject ?? choice.value, awardId: choice.id, packageId, source: { ...(choice.award?.source ?? choice.source) }, ...(choice.language ? { choiceType: 'language' as const } : {}) })), source: { ...pkg.identity.source }, committedAt: new Date().toISOString() }
   next.clanPackageHistory = [history]
   next.clanSubAffiliationId = operation.clanId
   state.selectedModuleIds.push(packageId)
@@ -930,19 +829,22 @@ export function buildLifeModuleTransaction(
   return transaction
 }
 
-const CLAN_WARRIOR_PACKAGE_IDS: Readonly<Record<ClanWarriorIdentity, ClanCastePackageId>> = {
-  mechwarrior: 'mechwarrior',
-  elemental: 'elemental',
-  'elemental-advanced': 'elemental-advanced',
-  'aerospace-warrior': 'aerospace-protomech',
-  'protomech-warrior': 'aerospace-protomech',
-  'aerospace-naval': 'aerospace-naval',
-  'warrior-other': 'warrior-other',
+class ClanStage0RequestError extends Error {
+  readonly eligibility: ClanStage0EligibilityResult
+
+  constructor(eligibility: ClanStage0EligibilityResult) {
+    super(`Clan Stage 0 request is ${eligibility.status}: ${eligibility.reasons.join('; ')}`)
+    this.name = 'ClanStage0RequestError'
+    this.eligibility = eligibility
+  }
 }
 
 /** Builds the complete internal Clan Stage 0 request without exposing it in the UI. */
 export function buildClanStage0Transaction(character: CharacterDefinition, request: ClanStage0Request): LifeModuleTransaction {
   const state = requireLifeModules(character)
+  if (!request || typeof request !== 'object' || Array.isArray(request)) {
+    throw new ClanStage0RequestError(evaluateClanStage0Eligibility(request))
+  }
   if (character.clanAffiliationPackageId || character.clanCastePackageId || character.clanWarriorIdentity
       || character.clanSubAffiliationId || character.clanPackageHistory?.length
       || character.clanFieldAptitude || character.clanLanguageSelections?.length
@@ -972,7 +874,7 @@ export function buildClanStage0Transaction(character: CharacterDefinition, reque
     return failed
   }
   if (eligibility.classifications.unifiedExecution !== 'supported' || !birthOrigin) {
-    throw new Error(`Clan Stage 0 request is ${eligibility.status}: ${eligibility.reasons.join('; ')}`)
+    throw new ClanStage0RequestError(eligibility)
   }
 
   const parent = getClanAffiliationContext(request.category)
@@ -980,16 +882,16 @@ export function buildClanStage0Transaction(character: CharacterDefinition, reque
   if (state.phase !== 'stage-0-universal' && state.phase !== 'stage-0-affiliation') throw new Error('Clan Stage 0 is not the current legal action.')
   const universalResolutions = state.resolvedAwards.filter((award) => award.moduleId === UNIVERSAL_STAGE_0_ID && award.awardId === 'universal.language.affiliation')
   const universalResolved = universalResolutions.length > 0
-  if (universalResolved && (
-    universalResolutions.length !== 1 || !state.selectedModuleIds.includes(UNIVERSAL_STAGE_0_ID) ||
-    state.stage0AffiliationContext !== parent.id || state.affiliationLanguage !== parent.primaryLanguage ||
-    universalResolutions[0].xp !== 20 || universalResolutions[0].destination.type !== 'skill' ||
-    universalResolutions[0].destination.targetId !== 'skill.language' ||
-    universalResolutions[0].destination.parameter?.value !== parent.primaryLanguage ||
-    state.pendingAwards.some((award) => award.moduleId === UNIVERSAL_STAGE_0_ID && award.awardId === 'universal.language.affiliation')
-  )) throw new Error('Established Universal Stage 0 language resolution is incompatible with the Clan parent.')
+  if (universalResolved) {
+    const integrityIssue = clanUniversalIntegrityIssue(character, parent.id, parent.primaryLanguage)
+    if (integrityIssue) throw new Error(integrityIssue)
+  }
 
   const prepared = universalResolved ? structuredClone(character) : applyUniversalStage0(character, parent.id)
+  if (!universalResolved) {
+    const integrityIssue = clanUniversalIntegrityIssue(prepared, parent.id, parent.primaryLanguage)
+    if (integrityIssue) throw new Error(integrityIssue)
+  }
   prepared.clanIdentity ??= clanIdentityState()
   prepared.clanCaste ??= clanCasteState(request.caste)
   prepared.phenotypeId = request.phenotypeId
@@ -1040,7 +942,8 @@ export function applyClanStage0Affiliation(character: CharacterDefinition, reque
 export function validateLifeModuleTransaction(transaction: LifeModuleTransaction): LifeModuleTransaction {
   if (transaction.status === 'committed') throw new Error('A committed Life Module transaction cannot be validated again.')
   if (transaction.status === 'failed' || !transaction.prospectiveState) return transaction
-  const validation = validateCharacter(transaction.prospectiveState)
+  const completedClanStage0 = transaction.operations.some(({ kind }) => kind === 'grant-clan-phenotype')
+  const validation = validateCharacter(transaction.prospectiveState, { clanRecordBoundary: completedClanStage0 ? 'completed' : undefined })
   const errors = validation.issues.filter((entry) => entry.severity === 'error')
   if (errors.length > 0) {
     transaction.errors = errors.map((entry) => ({
@@ -2388,6 +2291,10 @@ function applyDestinationAward(character: CharacterDefinition, destination: Life
     return
   }
   if (destination.type === 'trait') {
+    if (character.clanIdentity?.id === 'affiliation.clan' || character.affiliations.some(({ affiliationId }) => affiliationId === 'affiliation.clan')) {
+      const restriction = clanTraitRestriction(character, destination.traitId)
+      if (restriction) throw new Error(restriction)
+    }
     const key = JSON.stringify(destination.parameters ?? {})
     let entry = character.traits.find((item) => item.traitId === destination.traitId && JSON.stringify(item.parameters) === key)
     if (!entry) {

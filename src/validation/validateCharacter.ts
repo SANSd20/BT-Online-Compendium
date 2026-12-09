@@ -63,6 +63,7 @@ import { getPhenotypeDefinition, phenotypeFieldAptitude, phenotypeGrantedTraitPo
 import { CLAN_IDENTITY_ID, isClanBirthOrigin, isClanCasteId, isClanSubAffiliationId, isHomeworldClanId, isInvadingClanId } from '../domain/character/clanIdentity'
 import { validateClanSubAffiliationDraft } from '../domain/character/clanSubAffiliation'
 import { evaluateHomeworldClanEligibility } from '../domain/character/clanEligibility'
+import { clanTraitRestriction, validateCompletedClanStage0 } from '../domain/character/clanStage0Integrity'
 import { validateClanPackageHistory } from '../domain/character/clanPackageHistory'
 
 const SAFE_AFFILIATION_CODE = /^[A-Z][A-Z0-9-]*$/
@@ -90,6 +91,7 @@ function issue(
 }
 
 export type CharacterValidationOptions = {
+  clanRecordBoundary?: 'completed' | 'import'
   lifeModuleHistoryAuthority?: (character: CharacterDefinition) => ValidationIssue[]
 }
 
@@ -168,6 +170,17 @@ export function validateCharacter(character: CharacterDefinition, options: Chara
       if (!expected || aptitude.id !== expected.id || aptitude.associatedFieldIds.join('\0') !== expected.associatedFieldIds.join('\0')) issues.push(issue('clan.field-aptitude.association-invalid', 'clanFieldAptitude', 'Clan Field Aptitude does not match the source-defined Phenotype association.', { severity: 'warning', kind: 'prerequisite' }))
     }
     if (!character.clanIdentity) issues.push(issue('clan.field-aptitude.identity-required', 'clanFieldAptitude', 'Clan Field Aptitude requires a Clan identity foundation.', { severity: 'warning', kind: 'prerequisite' }))
+  }
+
+  for (const message of validateCompletedClanStage0(character, options.clanRecordBoundary)) {
+    issues.push(issue('clan.stage-0.integrity', 'lifeModuleHistory', message))
+  }
+  if (character.clanIdentity?.id === CLAN_IDENTITY_ID || character.affiliations.some(({ affiliationId }) => affiliationId === CLAN_IDENTITY_ID)) {
+    for (const [index, trait] of character.traits.entries()) {
+      if (!trait.active) continue
+      const message = clanTraitRestriction(character, trait.traitId)
+      if (message) issues.push(issue('clan.trait.restricted', `traits.${index}`, message))
+    }
   }
 
   validatePhenotypeAndExceptionalAttributes(character, issues)

@@ -116,14 +116,15 @@ function choiceAward(choice: InvadingClanChoice, value: string): InvadingClanAwa
   throw new Error(`Invalid Invading Clan choice for ${choice.id}: ${value}`)
 }
 
-export function resolveInvadingClanPackage(clanId: InvadingClanId, choices: Readonly<Record<string, string>> = {}) {
+export function resolveInvadingClanPackage(clanId: InvadingClanId, choices: Readonly<Record<string, string>> = {}, completeness: 'required' | 'supplied' = 'required') {
   const pkg = INVADING_CLAN_PACKAGES.find((entry) => entry.identity.id === clanId)
   if (!pkg) throw new Error('Unknown Invading Clan package.')
   for (const id of Object.keys(choices)) {
     if (!pkg.choices.some((choice) => choice.id === id)) throw new Error(`Unknown Invading Clan choice: ${id}`)
   }
   const selectedSkills = new Set<string>()
-  const selected = pkg.choices.map((choice) => {
+  const activeChoices = completeness === 'required' ? pkg.choices : pkg.choices.filter(({ id }) => Object.hasOwn(choices, id))
+  const selected = activeChoices.map((choice) => {
     const value = Object.hasOwn(choices, choice.id) && typeof choices[choice.id] === 'string' ? choices[choice.id].trim() : ''
     if (!value) throw new Error(`Required Invading Clan choice is unresolved: ${choice.id}`)
     const award = choiceAward(choice, value)

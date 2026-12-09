@@ -1,5 +1,7 @@
+import type { LifeModuleDestination } from '../lifeModules/model'
+import { resolveHomeworldChoices } from './clanChoiceOwnership'
 import type { SourceCitation } from '../rules/model'
-import { isClanSubAffiliationId, isInvadingClanId, type ClanSubAffiliationId } from './clanIdentity'
+import { isClanSubAffiliationId, isInvadingClanId, type ClanCasteId, type HomeworldClanId, type ClanSubAffiliationId } from './clanIdentity'
 import { resolveInvadingClanPackage } from './invadingClanPackages'
 import { HOMEWORLD_CLAN_PACKAGES } from './clanPackages'
 import { resolveClanDestination } from './clanDestinations'
@@ -155,4 +157,35 @@ export function validateClanPackageHistory(
 
 export function isValidClanPackageHistory(history: readonly ClanPackageHistoryRecord[] | undefined, characterId?: string): boolean {
   return validateClanPackageHistory(history, characterId).length === 0
+}
+
+export function resolveHomeworldClanHistory(clanId: HomeworldClanId, caste: ClanCasteId | undefined, selections: Readonly<Record<string, string>> | undefined) {
+  const pkg = HOMEWORLD_CLAN_PACKAGES.find((entry) => entry.identity.id === clanId)!
+  const choices = resolveHomeworldChoices(clanId, caste, selections)
+  const resolvedAwards = [...pkg.fixedAwards.filter((award) => !choices.some((choice) => choice.id === award.id)),
+    ...choices.flatMap((choice) => choice.award ? [choice.award] : [])]
+  const destinations = resolvedAwards.map((award) => {
+    const resolved = resolveClanDestination(award.subject)
+    if (resolved.status !== 'SUPPORTED_CONCRETE' || !resolved.canonicalId) throw new Error(`Specific Clan package award has an unresolved destination: ${award.subject}`)
+    const destination: LifeModuleDestination = award.kind === 'attribute' && resolved.canonicalId.startsWith('attribute.')
+      ? { type: 'attribute', attributeId: resolved.canonicalId.slice('attribute.'.length).toUpperCase() }
+      : award.kind === 'trait' && resolved.family === 'trait'
+        ? {
+            type: 'trait', traitId: resolved.canonicalId, displayName: award.subject,
+            parameters: resolved.subject
+              ? resolved.canonicalId === 'trait.compulsion'
+                ? { compulsion: resolved.subject }
+                : resolved.canonicalId === 'trait.exceptional-attribute'
+                  ? { attribute: resolved.subject }
+                  : { subject: resolved.subject }
+              : {},
+          }
+        : award.kind === 'skill' && (resolved.family === 'skill' || resolved.family === 'language')
+          ? { type: 'skill', address: { skillId: resolved.canonicalId, ...(resolved.subject ? { parameter: { kind: 'subskill', value: resolved.subject } } : {}) }, displayName: award.subject }
+          : (() => { throw new Error(`Specific Clan package award destination type does not match ${award.kind}: ${award.subject}`) })()
+    return { destination, xp: award.xp }
+  })
+  const packageId = clanPackageHistoryPackageId(clanId)
+  const history: Pick<ClanPackageHistoryRecord, 'awards' | 'choices' | 'source'> = { awards: resolvedAwards.map((award) => ({ id: award.id, type: award.kind === 'attribute' ? 'attribute-xp' : award.kind === 'trait' ? 'trait-xp' : 'skill-xp', destination: award.subject, amount: award.xp, packageId, source: { ...award.source } })), choices: choices.map((choice) => ({ id: choice.id, option: choice.value, resolvedDestination: choice.award?.subject ?? choice.value, awardId: choice.id, packageId, source: { ...(choice.award?.source ?? choice.source) }, ...(choice.language ? { choiceType: 'language' as const } : {}) })), source: { ...pkg.identity.source } }
+  return { pkg, choices, destinations, packageId, history }
 }

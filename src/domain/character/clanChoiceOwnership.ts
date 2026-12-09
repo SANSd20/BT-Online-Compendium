@@ -54,13 +54,14 @@ function matchesHomeworldOption(option: string, value: string) {
   return option === value || (option.endsWith('/Any') && value.startsWith(option.slice(0, -3)))
 }
 
-export function resolveHomeworldChoices(clanId: HomeworldClanId, caste: ClanCasteId | undefined, choices: Readonly<Record<string, string>> = {}) {
+export function resolveHomeworldChoices(clanId: HomeworldClanId, caste: ClanCasteId | undefined, choices: Readonly<Record<string, string>> = {}, completeness: 'required' | 'supplied' = 'required') {
   const pkg = HOMEWORLD_CLAN_PACKAGES.find((entry) => entry.identity.id === clanId)!
   const ids = homeworldChoiceIds(clanId)
   for (const id of Object.keys(choices)) {
     if (!ids.includes(id)) throw new Error(`Unknown Homeworld Clan choice: ${id}`)
   }
-  const resolved = ids.map((id) => {
+  const activeIds = completeness === 'required' ? ids : ids.filter((id) => Object.hasOwn(choices, id))
+  const resolved = activeIds.map((id) => {
     const value = Object.hasOwn(choices, id) ? choices[id]?.trim() : undefined
     if (!value) throw new Error(`Required Homeworld Clan choice is unresolved: ${id}`)
     const definition = pkg.choices.find((choice) => choice.id === id || id.startsWith(`${choice.id}.`))

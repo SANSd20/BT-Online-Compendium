@@ -34,7 +34,7 @@ describe('Clan identity and caste foundation', () => {
     expect(clanFieldAptitudeState('phenotype.mechwarrior', ['field.clan-mechwarrior'])).toMatchObject({ support: 'supported', phenotypeId: 'phenotype.mechwarrior', source: { page: 121 } })
   })
 
-  it('round-trips optional unsupported Clan state without changing XP or character identity', () => {
+  it('preserves unsupported Clan metadata in JSON and rejects it as a character import', () => {
     const character = createCharacterFromArchetype('archetype.core.mechwarrior', 'Clan foundation fixture', { now: () => '2026-01-01T00:00:00.000Z', id: (() => { let n = 0; return () => `fixture-${++n}` })() })
     character.clanIdentity = clanIdentityState()
     character.clanCaste = clanCasteState('warrior')
@@ -43,7 +43,8 @@ describe('Clan identity and caste foundation', () => {
     const beforeXp = JSON.stringify(character.xp)
     const encoded = encodeCharacter(character)
     expect(() => decodeCharacter(encoded)).toThrow('Clan character import is not enabled')
-    const restored = decodeCharacter(encoded, { allowInternalClanRecord: true })
+    expect(() => decodeCharacter(encoded, { allowInternalClanRecord: true })).toThrow('Completed Clan Stage 0 requires canonical')
+    const restored: typeof character = JSON.parse(encoded).character
     expect(restored.id).toBe(character.id)
     expect(restored.clanIdentity).toEqual(character.clanIdentity)
     expect(restored.clanCaste).toEqual(character.clanCaste)

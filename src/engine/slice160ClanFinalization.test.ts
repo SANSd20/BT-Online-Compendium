@@ -78,11 +78,12 @@ describe('Alpha Slice 160 Clan finalization boundary', () => {
     expect(character.creation.lifeModules!.finalReview!.readiness).toBe('review-required')
   })
 
-  it('round-trips a structurally valid internal Clan record without enabling public readiness', () => {
+  it('preserves a standalone Clan fixture in JSON while rejecting character import', () => {
     const character = representative()
     const encoded = encodeCharacter(character, '2026-10-11T00:00:00.000Z')
     expect(() => decodeCharacter(encoded)).toThrow()
-    const restored = decodeCharacter(encoded, { allowInternalClanRecord: true })
+    expect(() => decodeCharacter(encoded, { allowInternalClanRecord: true })).toThrow('Completed Clan Stage 0 requires canonical')
+    const restored: typeof character = JSON.parse(encoded).character
     expect(restored.clanCaste?.id).toBe('warrior')
     expect(restored.lifeModuleHistory.map((entry) => entry.moduleId)).toEqual(character.lifeModuleHistory.map((entry) => entry.moduleId))
     expect(restored.chronology).toEqual(character.chronology)

@@ -1,3 +1,4 @@
+import { isClanCharacterRecord } from '../domain/character/clanStage0Integrity'
 import type { CharacterDefinition, CreationMethod } from '../domain/character/model'
 import { APP_PUBLIC_TITLE, APP_VERSION } from '../appMetadata'
 import { getCoreArchetype } from '../domain/archetypes/coreArchetypes'
@@ -100,9 +101,10 @@ export function decodeCharacter(json: string, options: DecodeCharacterOptions = 
   migrateAlphaArchetypeState(parsed.character)
   migrateAlphaLifeModuleState(parsed.character)
   migrateDrivingAliases(parsed.character)
-  const isInternalClanRecord = options.allowInternalClanRecord === true && Boolean(parsed.character.clanIdentity)
-  if (parsed.character.clanIdentity && !isInternalClanRecord) throw new Error('Clan character import is not enabled in this Public Alpha foundation.')
-  const validation = validateCharacter(parsed.character, { lifeModuleHistoryAuthority: options.lifeModuleHistoryAuthority })
+  const clanRecord = isClanCharacterRecord(parsed.character)
+  const isInternalClanRecord = options.allowInternalClanRecord === true && clanRecord
+  if (clanRecord && !isInternalClanRecord) throw new Error('Clan character import is not enabled in this Public Alpha foundation.')
+  const validation = validateCharacter(parsed.character, { clanRecordBoundary: 'import', lifeModuleHistoryAuthority: options.lifeModuleHistoryAuthority })
   const blockingIssues = validation.issues.filter((item) => item.severity === 'error' && !(isInternalClanRecord && INTERNAL_CLAN_READINESS_ISSUES.has(item.id)))
   if (blockingIssues.length > 0) {
     throw new Error(`Character file failed validation: ${blockingIssues.map((item) => item.message).join(' ')}`)

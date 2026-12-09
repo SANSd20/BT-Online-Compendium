@@ -32,13 +32,14 @@ describe('character codec', () => {
     expect(restored).toEqual(source)
   })
 
-  it('round-trips an internal specific-Clan history fixture while rejecting public import', () => {
+  it('rejects a specific-Clan history fixture without complete Stage 0 at either import boundary', () => {
     const source = character()
     source.clanIdentity = clanIdentityState()
     source.clanPackageHistory = [{ version: 1, transactionId: 'txn.homeworld.star-adder.fixture', characterId: source.id, clanId: 'star-adder', parentAffiliationId: 'affiliation.clan', packageId: 'stage0.clan-sub-affiliation.star-adder', status: 'committed', awards: [{ id: 'star-adder.int', type: 'attribute-xp', destination: 'INT', amount: -50, packageId: 'stage0.clan-sub-affiliation.star-adder', source: { sourceId: 'atow-core-corrected-third', edition: 'Corrected Third Printing', page: 70, ruleId: 'homeworld-clan-sub-affiliations' } }], choices: [], source: { sourceId: 'atow-core-corrected-third', edition: 'Corrected Third Printing', page: 70, ruleId: 'homeworld-clan-sub-affiliations' }, committedAt: '3025-01-02T00:00:00.000Z' }]
     const encoded = encodeCharacter(source)
     expect(() => decodeCharacter(encoded)).toThrow('Clan character import is not enabled')
-    expect(decodeCharacter(encoded, { allowInternalClanRecord: true }).clanPackageHistory).toEqual(source.clanPackageHistory)
+    expect(() => decodeCharacter(encoded, { allowInternalClanRecord: true })).toThrow('Completed Clan Stage 0 requires canonical')
+    expect(JSON.parse(encoded).character.clanPackageHistory).toEqual(source.clanPackageHistory)
   })
 
   it('preserves the distinction between untrained and level zero', () => {

@@ -76,7 +76,7 @@ describe('R2B standalone Invading Clan packages', () => {
     }
   })
 
-  it.each(CASES)('commits and restores the exact signed awards for %s', (clanId, choices, expected) => {
+  it.each(CASES)('commits the exact signed awards for %s', (clanId, choices, expected) => {
     const base = parent()
     const before = structuredClone(base)
     const txn = validateLifeModuleTransaction(transaction(base, clanId, choices))
@@ -109,9 +109,9 @@ describe('R2B standalone Invading Clan packages', () => {
     expect(Object.fromEntries(ledger)).toEqual(expected)
     const json = encodeCharacter(committed)
     expect(() => decodeCharacter(json)).toThrow('Clan character import is not enabled')
-    const restored = decodeCharacter(json, { allowInternalClanRecord: true })
-    expect(restored).toEqual(committed)
-    expectAtomicFailure(restored, clanId, choices, 'already exists')
+    expect(() => decodeCharacter(json, { allowInternalClanRecord: true })).toThrow('Completed Clan Stage 0 requires canonical')
+    expect(JSON.parse(json).character).toEqual(committed)
+    expectAtomicFailure(committed, clanId, choices, 'already exists')
   })
 
   it('preserves canonical Art and Exceptional Attribute/STR destinations', () => {
@@ -149,15 +149,14 @@ describe('R2B standalone Invading Clan packages', () => {
     expectAtomicFailure(parent(), 'wolf', choices, message)
   })
 
-  it('requires the Invading parent and preserves an existing identity-only record', () => {
+  it('requires the Invading parent and rejects an existing identity-only record', () => {
     expectAtomicFailure(foundation(), 'diamond-shark', {}, 'committed generic Invading Clan package')
     expectAtomicFailure(parent('homeworld-clan'), 'diamond-shark', {}, 'committed generic Invading Clan package')
     const base = parent()
     base.clanSubAffiliationId = 'diamond-shark'
-    const restored = decodeCharacter(encodeCharacter(base), { allowInternalClanRecord: true })
-    expect(restored).toEqual(base)
-    expect(restored.clanPackageHistory).toBeUndefined()
-    expectAtomicFailure(restored, 'diamond-shark', {}, 'cannot be reapplied or backfilled')
+    expect(() => decodeCharacter(encodeCharacter(base), { allowInternalClanRecord: true })).toThrow('Completed Clan Stage 0 requires canonical')
+    expect(base.clanPackageHistory).toBeUndefined()
+    expectAtomicFailure(base, 'diamond-shark', {}, 'cannot be reapplied or backfilled')
   })
 
   it('rolls back earlier prospective awards if a second operation tries a different package', () => {

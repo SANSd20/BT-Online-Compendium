@@ -55,7 +55,9 @@ describe('Alpha Slice 165-B7 atomic Homeworld Clan packages', () => {
     expect(committed.traits.some((entry) => entry.traitId === 'trait.exceptional-attribute/wil')).toBe(false)
     expect(committed.clanPackageHistory?.[0].awards).toContainEqual(expect.objectContaining({ id: 'blood-spirit.exceptional-wil', amount: 200 }))
 
-    const restored = decodeCharacter(encodeCharacter(committed), { allowInternalClanRecord: true })
+    const encoded = encodeCharacter(committed)
+    expect(() => decodeCharacter(encoded, { allowInternalClanRecord: true })).toThrow('Completed Clan Stage 0')
+    const restored: typeof committed = JSON.parse(encoded).character
     expect(restored.traits.find((entry) => entry.traitId === 'trait.exceptional-attribute')).toEqual(trait)
     expect(restored.clanPackageHistory).toEqual(committed.clanPackageHistory)
   })
@@ -71,7 +73,9 @@ describe('Alpha Slice 165-B7 atomic Homeworld Clan packages', () => {
     expect(committed.skills.find((entry) => entry.address.skillId === 'skill.interest' && entry.address.parameter?.value === 'Clan Remembrance')).toMatchObject({ accumulatedXp: 40, sourceAwards: [{ xp: 25 }, { xp: 15 }] })
     expect(committed.clanPackageHistory?.[0].awards).toContainEqual(expect.objectContaining({ id: 'ice-hellion.survival', amount: 10 }))
 
-    const restored = decodeCharacter(encodeCharacter(committed), { allowInternalClanRecord: true })
+    const encoded = encodeCharacter(committed)
+    expect(() => decodeCharacter(encoded, { allowInternalClanRecord: true })).toThrow('Completed Clan Stage 0')
+    const restored: typeof committed = JSON.parse(encoded).character
     expect(restored.skills.find((entry) => entry.address.skillId === 'skill.survival' && entry.address.parameter?.value === 'Arctic')).toEqual(survival)
     expect(restored.clanPackageHistory).toEqual(committed.clanPackageHistory)
   })
@@ -81,7 +85,7 @@ describe('Alpha Slice 165-B7 atomic Homeworld Clan packages', () => {
     ['fire-mandrill', { 'fire-mandrill.attributes.positive': 'DEX', 'fire-mandrill.attributes.negative': 'CHA', 'fire-mandrill.trait': 'Combat Sense', 'fire-mandrill.skills.one': 'Leadership', 'fire-mandrill.skills.two': 'Perception', 'fire-mandrill.secondary-language': 'Language/Secondary/Japanese' }],
     ['star-adder', { 'star-adder.compulsion': 'Compulsion/Adder Arrogance' }],
     ['steel-viper', { 'steel-viper.survival': 'Survival/Arctic' }],
-  ] as const)('commits source-supported %s choices atomically and round-trips them', (clanId, choices) => {
+  ] as const)('commits source-supported %s choices atomically and retains their serialized history', (clanId, choices) => {
     const base = fixture()
     if (clanId === 'steel-viper') {
       base.clanBirthOrigin = clanBirthOriginState('trueborn')
@@ -92,7 +96,9 @@ describe('Alpha Slice 165-B7 atomic Homeworld Clan packages', () => {
     const committed = commitLifeModuleTransaction(transaction)
     expect(committed.clanSubAffiliationId).toBe(clanId)
     expect(committed.clanPackageHistory?.[0].choices.length).toBeGreaterThan(0)
-    expect(decodeCharacter(encodeCharacter(committed), { allowInternalClanRecord: true }).clanPackageHistory).toEqual(committed.clanPackageHistory)
+    const encoded = encodeCharacter(committed)
+    expect(() => decodeCharacter(encoded, { allowInternalClanRecord: true })).toThrow('Completed Clan Stage 0')
+    expect(JSON.parse(encoded).character.clanPackageHistory).toEqual(committed.clanPackageHistory)
   })
 
   it.each([
@@ -104,7 +110,9 @@ describe('Alpha Slice 165-B7 atomic Homeworld Clan packages', () => {
     expect(transaction.status).toBe('validated')
     const committed = commitLifeModuleTransaction(transaction)
     expect(committed.clanSubAffiliationId).toBe(clanId)
-    expect(decodeCharacter(encodeCharacter(committed), { allowInternalClanRecord: true }).clanPackageHistory).toEqual(committed.clanPackageHistory)
+    const encoded = encodeCharacter(committed)
+    expect(() => decodeCharacter(encoded, { allowInternalClanRecord: true })).toThrow('Completed Clan Stage 0')
+    expect(JSON.parse(encoded).character.clanPackageHistory).toEqual(committed.clanPackageHistory)
   })
 
   it('requires Goliath Scorpion Battle Language to use the Warrior caste and persists no invented XP award', () => {
@@ -117,7 +125,9 @@ describe('Alpha Slice 165-B7 atomic Homeworld Clan packages', () => {
     expect(committed.clanLanguageSelections).toEqual([expect.objectContaining({ language: 'Goliath Scorpion Battle Language' })])
     expect(committed.skills.some((entry) => entry.address.skillId === 'skill.language' && entry.address.parameter?.value === 'Goliath Scorpion Battle Language')).toBe(false)
     expect(committed.clanPackageHistory?.[0].choices).toContainEqual(expect.objectContaining({ choiceType: 'language' }))
-    expect(decodeCharacter(encodeCharacter(committed), { allowInternalClanRecord: true }).clanLanguageSelections).toEqual(committed.clanLanguageSelections)
+    const encoded = encodeCharacter(committed)
+    expect(() => decodeCharacter(encoded, { allowInternalClanRecord: true })).toThrow('Completed Clan Stage 0')
+    expect(JSON.parse(encoded).character.clanLanguageSelections).toEqual(committed.clanLanguageSelections)
   })
 
   it.each([undefined, 'freeborn'] as const)('rejects Steel Viper Warrior origin %s atomically', (origin) => {

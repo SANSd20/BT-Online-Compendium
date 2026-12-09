@@ -99,7 +99,9 @@ describe('Alpha Slice 155 Trueborn Sibko Field validation', () => {
       expect.objectContaining({ xp: 50, provenanceId: pending[0]!.provenanceId }),
     ])
 
-    const restored = decodeCharacter(encodeCharacter(resolved), { allowInternalClanRecord: true })
+    const encoded = encodeCharacter(resolved)
+    expect(() => decodeCharacter(encoded, { allowInternalClanRecord: true })).toThrow('Completed Clan Stage 0 requires canonical')
+    const restored: typeof resolved = JSON.parse(encoded).character
     expect(restored.creation.lifeModules!.resolvedAwards.filter((entry) => entry.awardId === 'sibko.flexible')).toEqual(
       resolved.creation.lifeModules!.resolvedAwards.filter((entry) => entry.awardId === 'sibko.flexible'),
     )

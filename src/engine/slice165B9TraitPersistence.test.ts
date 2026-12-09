@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { clanBirthOriginState, clanCasteState, clanIdentityState } from '../domain/character/clanIdentity'
 import { deriveTraitPoints } from '../domain/lifeModules/finalReview'
 import { decodeCharacter, encodeCharacter } from '../persistence/characterCodec'
-import { applyUniversalStage0, buildLifeModuleTransaction, commitLifeModuleTransaction, createLifeModuleCharacter, resolvePendingLifeModuleAward, validateLifeModuleTransaction } from './lifeModuleEngine'
+import { applyClanStage0Affiliation, buildLifeModuleTransaction, commitLifeModuleTransaction, createLifeModuleCharacter, resolvePendingLifeModuleAward, validateLifeModuleTransaction } from './lifeModuleEngine'
 import { applyAllLifeModuleOptimizations, enterLifeModuleFinalReview } from './lifeModuleFinalReview'
 
 const choices = [
@@ -14,12 +13,12 @@ const choices = [
 ] as const
 
 function pathway(clanId: 'blood-spirit' | 'ice-hellion') {
-  let character = createLifeModuleCharacter(`B9 ${clanId}`, 5000)
-  character.clanIdentity = clanIdentityState(); character.clanCaste = clanCasteState('warrior'); character.clanBirthOrigin = clanBirthOriginState('trueborn'); character.phenotypeId = 'phenotype.mechwarrior'
-  character.affiliations.push({ affiliationId: 'affiliation.clan', role: 'final', provenanceId: 'b9-test' })
-  character = applyUniversalStage0(character, 'stage0.clan.homeworld-clan')
+  let character = applyClanStage0Affiliation(createLifeModuleCharacter(`B9 ${clanId}`, 5000), {
+    category: 'homeworld-clan', clanId, caste: 'warrior', warriorIdentity: 'mechwarrior',
+    birthOrigin: 'trueborn', phenotypeId: 'phenotype.mechwarrior',
+  })
   const commit = (operations: Parameters<typeof buildLifeModuleTransaction>[1]) => { const transaction = buildLifeModuleTransaction(character, operations); validateLifeModuleTransaction(transaction); expect(transaction.errors).toEqual([]); character = commitLifeModuleTransaction(transaction) }
-  commit([{ kind: 'grant-clan-package', awardId: 'stage0.homeworld-clan', packageId: 'homeworld-clan' }, { kind: 'grant-homeworld-clan-package', clanId }, { kind: 'grant-clan-package', awardId: 'stage0.mechwarrior', packageId: 'mechwarrior' }, { kind: 'grant-trueborn-creche', choices: [...choices] }])
+  commit([{ kind: 'grant-trueborn-creche', choices: [...choices] }])
   commit([{ kind: 'grant-trueborn-sibko-mechwarrior' }])
   const sibko = character.creation.lifeModules!.pendingAwards.find((entry) => entry.awardId === 'sibko.flexible')!
   character = resolvePendingLifeModuleAward(character, sibko.id, { type: 'attribute', targetId: 'BOD', displayName: 'BOD' }, 50)
