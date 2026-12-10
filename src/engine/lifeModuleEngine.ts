@@ -423,6 +423,7 @@ function applyClanPackage(character: CharacterDefinition, operation: Extract<Lif
   const affiliation = CLAN_AFFILIATION_PACKAGES.find((entry) => entry.id === operation.packageId)
   const caste = CLAN_CASTE_PACKAGES.find((entry) => entry.id === operation.packageId)
   if (!affiliation && !caste) throw new Error(`Unknown Clan package: ${operation.packageId}`)
+  if (caste && next.clanCastePackageId) throw new Error('A Clan caste package is already committed.')
   if (caste && !next.clanCaste) throw new Error('Clan caste package requires a canonical caste foundation.')
   const warriorIdentity = operation.packageId === 'aerospace-protomech' ? operation.warriorIdentity : operation.packageId
   if (operation.packageId === 'aerospace-protomech' && warriorIdentity !== 'aerospace-warrior' && warriorIdentity !== 'protomech-warrior') {

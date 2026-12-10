@@ -35,7 +35,7 @@ describe('CL0-E2 Clan Stage 0 eligibility contract', () => {
     ['aerospace-warrior', 'phenotype.aerospace', 'snow-raven', 'eligible'],
     ['protomech-warrior', 'phenotype.aerospace', 'snow-raven', 'mechanically-unsupported'],
     ['aerospace-naval', 'phenotype.aerospace', 'snow-raven', 'eligible'],
-    ['warrior-other', 'phenotype.elemental', 'snow-raven', 'mechanically-unsupported'],
+    ['warrior-other', 'phenotype.elemental', 'snow-raven', 'eligible'],
   ] as const)('classifies %s without claiming unified execution', (warriorIdentity, phenotypeId, clanId, status) => {
     const result = evaluateClanStage0Eligibility({ category: 'invading-clan', clanId, caste: 'warrior', warriorIdentity, phenotypeId, birthOrigin: 'trueborn' })
     expect(result.status).toBe(status)

@@ -54,7 +54,8 @@ describe('Clan Stage 0 package-owned choices', () => {
   })
 
   it.each([
-    ['fire-mandrill.attributes.positive', 'WIL', 'governed'],
+    ['fire-mandrill.attributes.positive', 'WIL', 'reserved for the fixed award'],
+    ['fire-mandrill.attributes.negative', ' wil ', 'reserved for the fixed award'],
     ['fire-mandrill.attributes.negative', 'dex', 'Distinct destinations'],
     ['fire-mandrill.skills.two', 'Tactics/Air', 'Distinct destinations'],
     ['fire-mandrill.skills.two', 'Swimming', 'Invalid Homeworld Clan choice'],

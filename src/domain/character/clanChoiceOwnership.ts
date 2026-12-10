@@ -1,7 +1,8 @@
 import { HOMEWORLD_CLAN_PACKAGES, type ClanSubAffiliationAward } from './clanPackages'
 import { INVADING_CLAN_PACKAGES } from './invadingClanPackages'
 import type { ClanCasteId, HomeworldClanId, InvadingClanId } from './clanIdentity'
-import { resolveClanDestination } from './clanDestinations'
+import { POINT_BUY_SKILLS } from '../pointBuy/catalog'
+import { resolveClanDestination, type ClanDestinationResolution } from './clanDestinations'
 import { validateOpenSkillSubject } from '../skillFields/openSkillSubjects'
 import { VARIABLE_SKILL_DOMAINS } from '../skillFields/variableSkillDomains'
 
@@ -54,6 +55,10 @@ function matchesHomeworldOption(option: string, value: string) {
   return option === value || (option.endsWith('/Any') && value.startsWith(option.slice(0, -3)))
 }
 
+function destinationKey(destination: ClanDestinationResolution, includeSubject: boolean) {
+  return JSON.stringify([destination.canonicalId, includeSubject ? destination.subject?.toLowerCase() : undefined])
+}
+
 export function resolveHomeworldChoices(clanId: HomeworldClanId, caste: ClanCasteId | undefined, choices: Readonly<Record<string, string>> = {}, completeness: 'required' | 'supplied' = 'required') {
   const pkg = HOMEWORLD_CLAN_PACKAGES.find((entry) => entry.identity.id === clanId)!
   const ids = homeworldChoiceIds(clanId)
@@ -73,8 +78,23 @@ export function resolveHomeworldChoices(clanId: HomeworldClanId, caste: ClanCast
     }
     const kind: ClanSubAffiliationAward['kind'] = definition?.kind === 'attribute-allocation' ? 'attribute' : definition?.kind === 'trait' ? 'trait' : 'skill'
     const subject = kind === 'attribute' ? value.toUpperCase() : value
-    if (kind === 'attribute' && subject === 'WIL') throw new Error('Fire Mandrill WIL allocation is governed by the unresolved “other Attribute” interpretation.')
+    if (kind === 'attribute' && subject === 'WIL') throw new Error('Invalid Fire Mandrill variable Attribute: WIL is reserved for the fixed award.')
     const destination = resolveClanDestination(subject)
+    if (id === 'cloud-cobra.other-skill') {
+      const withoutSpecialty = subject.replace(/\s*\([^()]+\)$/, '')
+      const [name, parameter] = withoutSpecialty.split('/').map((part) => part.trim().replace(/\s+/g, ' ').toLowerCase())
+      const fixedProtocol = pkg.fixedAwards.find((award) => award.id === 'cloud-cobra.protocol')!
+      const fixed = resolveClanDestination(fixedProtocol.subject)
+      if (destinationKey(destination, true) === destinationKey(fixed, true)
+        || (name === 'protocol' && parameter === fixed.subject?.toLowerCase())) {
+        throw new Error('Distinct destinations are required for Cloud Cobra: the other Skill cannot repeat fixed Protocol/Cloud Cobra.')
+      }
+      if (withoutSpecialty !== subject) throw new Error('Cloud Cobra other Skill must select a Skill or Subskill without a specialty.')
+      if (destination.status === 'UNSUPPORTED_DESTINATION' && POINT_BUY_SKILLS.some((skill) =>
+        skill.displayName.toLowerCase() === name)) {
+        throw new Error(`Cloud Cobra other Skill is governed and unsupported by the current resolver: ${value}`)
+      }
+    }
     const allowed = template ? [template.subject === 'Language/Secondary' ? 'Language/Secondary/Any' : template.subject] : definition?.allowedSubjects ?? []
     const family = destination.family
     const validFamily = kind === 'attribute' ? destination.canonicalId?.startsWith('attribute.') : kind === 'skill' ? family === 'skill' || family === 'language' : family === 'trait'
@@ -91,7 +111,7 @@ export function resolveHomeworldChoices(clanId: HomeworldClanId, caste: ClanCast
   const used = new Set<string>()
   for (const choice of resolved) {
     if (!choice.destination) continue
-    const key = JSON.stringify([choice.destination.canonicalId, clanId === 'fire-mandrill' ? undefined : choice.destination.subject?.toLowerCase()])
+    const key = destinationKey(choice.destination, clanId !== 'fire-mandrill')
     if (used.has(key)) throw new Error(`Distinct destinations are required for ${clanId}: ${choice.id}`)
     used.add(key)
   }

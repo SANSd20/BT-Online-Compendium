@@ -18,6 +18,8 @@ const WARRIOR_PHENOTYPES: Partial<Record<ClanWarriorIdentity, PhenotypeId>> = {
   'aerospace-naval': 'phenotype.aerospace',
 }
 
+const FREEBORN_SPECIALIST_IDENTITIES: readonly ClanWarriorIdentity[] = ['mechwarrior', 'elemental', 'aerospace-warrior']
+
 export function clanWarriorEligibility(input: ClanWarriorEligibilityInput) {
   const { clanId, caste, phenotypeId, warriorIdentity, birthOrigin } = input
   const invalid: string[] = []
@@ -32,15 +34,21 @@ export function clanWarriorEligibility(input: ClanWarriorEligibilityInput) {
     if (!isClanWarriorIdentity(warriorIdentity)) invalid.push('Warrior caste requires a canonical Warrior identity.')
     else {
       const required = WARRIOR_PHENOTYPES[warriorIdentity]
-      if (required && phenotypeId !== required) invalid.push(`${warriorIdentity} requires ${required}.`)
+      const expectedPhenotype = birthOrigin === 'freeborn' && FREEBORN_SPECIALIST_IDENTITIES.includes(warriorIdentity)
+        ? NORMAL_HUMAN_PHENOTYPE_ID : required
+      if (expectedPhenotype && phenotypeId !== expectedPhenotype) invalid.push(`${warriorIdentity} requires ${expectedPhenotype}.`)
       if (warriorIdentity === 'elemental-advanced' && clanId !== 'ghost-bear' && clanId !== 'hells-horses') invalid.push("Elemental-Advanced is restricted to Ghost Bear or Hell's Horses (p. 69).")
       if (warriorIdentity === 'aerospace-naval' && clanId !== 'snow-raven') invalid.push('Aerospace-Naval is restricted to Snow Raven (p. 69).')
+      if (birthOrigin === 'freeborn' && clanId === 'ghost-bear' && warriorIdentity === 'aerospace-warrior') {
+        gated.push('Freeborn Ghost Bear Aerospace remains gated pending source interpretation.')
+      }
       if (warriorIdentity === 'protomech-warrior') gated.push('ProtoMech Warrior remains gated by CL0-D-EX01: Aerospace Phenotype Glass Jaw conflicts with Trueborn Sibko.')
-      if (warriorIdentity === 'warrior-other' && phenotypeId === 'phenotype.elemental') gated.push('Warrior Other with Elemental Phenotype remains gated pending reconciliation of the p. 71 caste rows and p. 121 Phenotype rules.')
     }
-    if (clanId === 'steel-viper' && birthOrigin === 'freeborn') invalid.push('Steel Viper Warrior sub-castes require Trueborn birth origin (p. 69).')
+    if (clanId === 'steel-viper' && birthOrigin === 'freeborn') {
+      if (warriorIdentity === 'warrior-other') invalid.push('Steel Viper Warrior sub-castes require Trueborn. Freeborn Warrior Other remains closed pending a separate interpretation of p. 69.')
+      else invalid.push('Steel Viper Warrior sub-castes require Trueborn birth origin (p. 69).')
+    }
     if (clanId === 'ghost-bear' && phenotypeId === 'phenotype.mechwarrior') gated.push('Ghost Bear MechWarrior Phenotype requires a Fighter Pilot Field Aptitude substitution (p. 69). The current contract cannot select it.')
-    if (clanId === 'ghost-bear' && phenotypeId === 'phenotype.elemental' && warriorIdentity !== 'elemental-advanced') gated.push('Ghost Bear Elemental remains gated pending reconciliation of the MechWarrior substitution and explicit Elemental-Advanced access on p. 69.')
   } else if (warriorIdentity !== undefined) invalid.push('A Warrior identity requires the Warrior caste.')
   return { invalid, gated, missingOrigin: birthOrigin === undefined }
 }
